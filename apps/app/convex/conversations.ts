@@ -17,6 +17,7 @@ import {
 	type SystemMessageData,
 	UserCache,
 } from "./helpers";
+import { requireCapability } from "./platformAuth";
 
 const MAX_GROUP_MEMBERS = 100;
 const MAX_GROUP_NAME_LENGTH = 100;
@@ -288,6 +289,7 @@ export const createDM = mutation({
 			);
 			if (otherMember) return m.conversationId;
 		}
+		await requireCapability(ctx, currentUserId, "create_conversations");
 
 		const conversationId = await ctx.db.insert("conversations", {
 			type: "dm",
@@ -320,6 +322,7 @@ export const createGroup = mutation({
 	handler: async (ctx, args) => {
 		const userId = await getAuthUserId(ctx);
 		if (!userId) throw new Error("Not authenticated");
+		await requireCapability(ctx, userId, "create_conversations");
 
 		const name = args.name.trim();
 		if (!name) throw new Error("Group name is required");
@@ -570,6 +573,7 @@ export const joinByInviteCode = mutation({
 
 		const existing = await getMembership(ctx, conversation._id, userId);
 		if (existing) return conversation._id;
+		await requireCapability(ctx, userId, "join_conversations");
 
 		// Groups created before invite expiry existed have no `inviteCodeExpiresAt`
 		// and keep working until an admin rotates the code.

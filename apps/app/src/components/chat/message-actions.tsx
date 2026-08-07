@@ -3,6 +3,7 @@
 import { EmojiPicker } from "frimousse";
 import {
 	Copy,
+	Flag,
 	Languages,
 	MoreHorizontal,
 	Pin,
@@ -35,6 +36,7 @@ interface MessageActionsProps {
 	onTranslate: () => void;
 	onTogglePin: () => void;
 	onDeleteForMe: () => void;
+	onReport?: () => void;
 }
 
 export function MessageActions({
@@ -49,6 +51,7 @@ export function MessageActions({
 	onTranslate,
 	onTogglePin,
 	onDeleteForMe,
+	onReport,
 }: MessageActionsProps) {
 	const [showPicker, setShowPicker] = useState(false);
 
@@ -181,6 +184,11 @@ export function MessageActions({
 							)}
 						</DropdownMenuItem>
 						<DropdownMenuSeparator />
+						{!isOwn && onReport && (
+							<DropdownMenuItem onClick={onReport}>
+								<Flag /> Signaler
+							</DropdownMenuItem>
+						)}
 						<DropdownMenuItem variant="destructive" onClick={onDeleteForMe}>
 							<Trash2 /> Supprimer pour moi
 						</DropdownMenuItem>

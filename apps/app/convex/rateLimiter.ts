@@ -26,6 +26,12 @@ export const RATE_LIMITS = {
 	setTyping: { capacity: 15, refillPerSecond: 2 },
 	/** Reactions are cheap but trivially scriptable. */
 	toggleReaction: { capacity: 30, refillPerSecond: 2 },
+	/** Reports require human review, so bursts are intentionally small. */
+	createReport: { capacity: 5, refillPerSecond: 1 / 60 },
+	/** Prevent repeated recourse submissions from flooding the review queue. */
+	createAppeal: { capacity: 3, refillPerSecond: 1 / 300 },
+	/** Rights remain accessible while scripted duplication is bounded. */
+	createPrivacyRequest: { capacity: 3, refillPerSecond: 1 / 300 },
 } as const satisfies Record<string, Bucket>;
 
 export type RateLimitName = keyof typeof RATE_LIMITS;

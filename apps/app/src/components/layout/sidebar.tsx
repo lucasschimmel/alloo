@@ -7,6 +7,7 @@ import {
 	MessageSquarePlus,
 	Moon,
 	Search,
+	ShieldCheck,
 	Sun,
 	Users,
 	X,
@@ -58,6 +59,7 @@ interface SidebarProps {
 
 export function Sidebar({ selectedConversation }: SidebarProps) {
 	const conversations = useQuery(api.conversations.list);
+	const staffAccess = useQuery(api.staff.current);
 	const { user } = useCurrentUser();
 	const { theme, setTheme } = useTheme();
 	const { signOut } = useAuthActions();
@@ -289,6 +291,17 @@ export function Sidebar({ selectedConversation }: SidebarProps) {
 							)}
 						</div>
 					</button>
+					{staffAccess && (
+						<Button
+							variant="ghost"
+							size="icon"
+							render={<Link href="/admin" />}
+							aria-label="Administration"
+							className="size-9 flex-shrink-0 rounded-lg text-primary"
+						>
+							<ShieldCheck className="size-[18px]" />
+						</Button>
+					)}
 					<IconButton
 						label="Changer de thème"
 						onClick={() => setTheme(theme === "dark" ? "light" : "dark")}

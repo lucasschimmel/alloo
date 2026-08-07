@@ -8,6 +8,7 @@ import {
 	query,
 } from "./_generated/server";
 import { getMembership, toPublicUser } from "./helpers";
+import { requireCapability } from "./platformAuth";
 
 /**
  * 1:1 call system (DM only).
@@ -114,6 +115,7 @@ export const initiate = mutation({
 	},
 	handler: async (ctx, args) => {
 		const userId = await requireAuth(ctx);
+		await requireCapability(ctx, userId, "start_calls");
 
 		const conversation = await ctx.db.get(args.conversationId);
 		if (!conversation) throw new Error("Conversation not found");

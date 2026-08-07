@@ -55,6 +55,13 @@ Alloo does one thing — messaging — and does it well.
 - Responsive from phone to desktop
 - Installable as a PWA (web app manifest and icons)
 
+**Trust and operations**
+
+- Global owner, administrator, moderator, support, privacy-officer and auditor roles
+- Server-side least-privilege checks; governance roles do not implicitly expose messages
+- Report-driven moderation with one-message disclosure, enforcement notices and independent appeals
+- User-facing data requests, append-only privileged audit events and bounded retention
+
 Not there yet: offline support (no service worker), end-to-end encryption,
 group calls, file attachments, message search, notifications.
 
@@ -87,6 +94,9 @@ alloo/
 │   │   └── src/      # Routes, components, hooks, client helpers
 │   └── landing/      # Landing page (Next.js, static)
 ├── e2e/              # Playwright specs, covering both apps
+├── docs/
+│   ├── adr/          # Durable architecture decisions
+│   └── ops/          # Production operations and privacy runbooks
 ├── biome.json        # Lint and format, whole repo
 ├── turbo.json        # Task graph
 └── playwright.config.ts
@@ -183,6 +193,10 @@ Coverage is measured on business logic only — the Convex functions and the pur
 client helpers. Framework wiring, the Node-only TURN action and the browser-only
 WebRTC and audio modules are excluded; the thresholds live in
 `apps/app/vitest.config.mts`.
+
+The platform administration design and production bootstrap are documented in
+[`docs/adr/001-platform-authority-and-privacy-by-design.md`](docs/adr/001-platform-authority-and-privacy-by-design.md)
+and [`docs/ops/platform-administration.md`](docs/ops/platform-administration.md).
 
 ## Quality Gates
 

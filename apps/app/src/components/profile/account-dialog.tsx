@@ -2,6 +2,7 @@
 
 import { useMutation } from "convex/react";
 import { useEffect, useState } from "react";
+import { AccountGovernancePanel } from "@/components/profile/account-governance-panel";
 import { AvatarPicker } from "@/components/profile/avatar-picker";
 import { ProfileFields } from "@/components/profile/profile-fields";
 import { Button } from "@/components/ui/button";
@@ -83,7 +84,7 @@ export function AccountDialog({ open, onOpenChange }: AccountDialogProps) {
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="gap-4 p-5">
+			<DialogContent className="max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto p-5 sm:max-w-lg">
 				<DialogHeader>
 					<DialogTitle>Mon compte</DialogTitle>
 				</DialogHeader>
@@ -129,6 +130,7 @@ export function AccountDialog({ open, onOpenChange }: AccountDialogProps) {
 						</Button>
 					</div>
 				</form>
+				<AccountGovernancePanel />
 			</DialogContent>
 		</Dialog>
 	);

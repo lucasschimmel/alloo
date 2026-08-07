@@ -45,6 +45,7 @@ interface ChatBubbleProps {
 	onReply: () => void;
 	onTogglePin: () => void;
 	onDeleteForMe: () => void;
+	onReport?: () => void;
 	onJumpToMessage?: (messageId: string) => void;
 }
 
@@ -77,6 +78,7 @@ export const ChatBubble = memo(function ChatBubble({
 	onReply,
 	onTogglePin,
 	onDeleteForMe,
+	onReport,
 	onJumpToMessage,
 }: ChatBubbleProps) {
 	const time = formatMessageTime(timestamp);
@@ -132,6 +134,7 @@ export const ChatBubble = memo(function ChatBubble({
 				onTranslate={() => void translate()}
 				onTogglePin={onTogglePin}
 				onDeleteForMe={onDeleteForMe}
+				onReport={onReport}
 			/>
 		</div>
 	);

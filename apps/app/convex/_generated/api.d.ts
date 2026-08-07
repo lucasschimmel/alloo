@@ -9,12 +9,19 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as audit from "../audit.js";
 import type * as calls from "../calls.js";
 import type * as conversations from "../conversations.js";
+import type * as crons from "../crons.js";
 import type * as helpers from "../helpers.js";
 import type * as http from "../http.js";
 import type * as messages from "../messages.js";
+import type * as moderation from "../moderation.js";
+import type * as platformAuth from "../platformAuth.js";
+import type * as platformPolicy from "../platformPolicy.js";
+import type * as privacy from "../privacy.js";
 import type * as rateLimiter from "../rateLimiter.js";
+import type * as staff from "../staff.js";
 import type * as turn from "../turn.js";
 import type * as users from "../users.js";
 
@@ -26,12 +33,19 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  audit: typeof audit;
   calls: typeof calls;
   conversations: typeof conversations;
+  crons: typeof crons;
   helpers: typeof helpers;
   http: typeof http;
   messages: typeof messages;
+  moderation: typeof moderation;
+  platformAuth: typeof platformAuth;
+  platformPolicy: typeof platformPolicy;
+  privacy: typeof privacy;
   rateLimiter: typeof rateLimiter;
+  staff: typeof staff;
   turn: typeof turn;
   users: typeof users;
 }>;

@@ -11,6 +11,9 @@ const nextConfig: NextConfig = {
 	reactCompiler: true,
 	allowedDevOrigins: devOrigins,
 	images: {
+		// Convex already serves the avatar bytes. Avoid server-side transcoding of
+		// user-controlled images until Next supports a patched Sharp release.
+		unoptimized: true,
 		remotePatterns: [
 			{
 				protocol: "https",

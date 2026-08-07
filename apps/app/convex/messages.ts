@@ -14,6 +14,7 @@ import {
 	resolveSystemMessage,
 	UserCache,
 } from "./helpers";
+import { requireCapability } from "./platformAuth";
 import { consumeToken, enforceRateLimit } from "./rateLimiter";
 
 const MAX_MESSAGE_LENGTH = 4000;
@@ -206,6 +207,7 @@ export const send = mutation({
 		}
 
 		await requireMembership(ctx, args.conversationId, userId);
+		await requireCapability(ctx, userId, "send_messages");
 		await enforceRateLimit(ctx, "sendMessage", userId);
 
 		if (args.replyToId) {
@@ -255,6 +257,7 @@ export const toggleReaction = mutation({
 		}
 
 		await getAccessibleMessage(ctx, args.messageId, userId);
+		await requireCapability(ctx, userId, "send_messages");
 		await enforceRateLimit(ctx, "toggleReaction", userId);
 
 		// Each user can add several different reactions to a message. The same
@@ -389,6 +392,7 @@ export const setTyping = mutation({
 
 		const membership = await getMembership(ctx, args.conversationId, userId);
 		if (!membership) return;
+		await requireCapability(ctx, userId, "send_messages");
 
 		// Typing pings are fire-and-forget from the client, so an exceeded limit is
 		// dropped silently rather than surfaced as a failed keystroke.

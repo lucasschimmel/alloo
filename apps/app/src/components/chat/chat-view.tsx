@@ -26,6 +26,7 @@ import { ChatBubble } from "./chat-bubble";
 import { ChatInput, type ReplyTarget } from "./chat-input";
 import { GroupInfo } from "./group-info";
 import { PinnedBanner } from "./pinned-banner";
+import { ReportMessageDialog } from "./report-message-dialog";
 import { TypingIndicator } from "./typing-indicator";
 import { UserProfileDialog } from "./user-profile-dialog";
 
@@ -91,6 +92,9 @@ export function ChatView({ conversation }: ChatViewProps) {
 	const [profileUser, setProfileUser] = useState<ProfileUser | null>(null);
 	const [replyTo, setReplyTo] = useState<ReplyTarget | null>(null);
 	const [highlightedId, setHighlightedId] = useState<string | null>(null);
+	const [reportedMessageId, setReportedMessageId] = useState<
+		Message["_id"] | null
+	>(null);
 
 	const jumpToMessage = useCallback((messageId: string) => {
 		const el = messageRefs.current.get(messageId);
@@ -335,6 +339,11 @@ export function ChatView({ conversation }: ChatViewProps) {
 														onDeleteForMe={() =>
 															void deleteForMe({ messageId: msg._id })
 														}
+														onReport={
+															msg.isOwn
+																? undefined
+																: () => setReportedMessageId(msg._id)
+														}
 														onJumpToMessage={jumpToMessage}
 													/>
 												</div>
@@ -379,6 +388,13 @@ export function ChatView({ conversation }: ChatViewProps) {
 				open={!!profileUser}
 				onOpenChange={(open) => {
 					if (!open) setProfileUser(null);
+				}}
+			/>
+			<ReportMessageDialog
+				messageId={reportedMessageId}
+				open={reportedMessageId !== null}
+				onOpenChange={(open) => {
+					if (!open) setReportedMessageId(null);
 				}}
 			/>
 		</div>
