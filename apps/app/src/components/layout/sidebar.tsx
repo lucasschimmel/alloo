@@ -296,6 +296,7 @@ export function Sidebar({ selectedConversation }: SidebarProps) {
 							variant="ghost"
 							size="icon"
 							render={<Link href="/admin" />}
+							nativeButton={false}
 							aria-label="Administration"
 							className="size-9 flex-shrink-0 rounded-lg text-primary"
 						>

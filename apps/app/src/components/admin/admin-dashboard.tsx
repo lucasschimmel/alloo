@@ -66,23 +66,25 @@ export function AdminDashboard({ access }: { access: Access }) {
 	return (
 		<div className="min-h-dvh bg-canvas text-foreground">
 			<header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur">
-				<div className="mx-auto flex h-16 max-w-[90rem] items-center gap-3 px-4 sm:px-6">
+				<div className="mx-auto flex h-14 max-w-[82rem] items-center gap-2.5 px-3 sm:px-5">
 					<Button
 						variant="ghost"
 						size="icon"
 						render={<Link href="/chat" />}
+						nativeButton={false}
 						aria-label="Retour aux conversations"
+						className="size-9 rounded-lg"
 					>
 						<ArrowLeft />
 					</Button>
-					<div className="flex size-9 items-center justify-center rounded-lg bg-primary-subtle text-primary">
-						<ShieldCheck className="size-5" />
+					<div className="flex size-8 items-center justify-center rounded-lg bg-primary-subtle text-primary">
+						<ShieldCheck className="size-[18px]" />
 					</div>
 					<div className="min-w-0">
 						<h1 className="truncate text-sm font-semibold">
 							Administration Alloo
 						</h1>
-						<p className="truncate text-xs text-muted-foreground">
+						<p className="truncate text-[11px] text-muted-foreground">
 							{access.roleLabels.join(" · ")}
 						</p>
 					</div>
@@ -90,39 +92,42 @@ export function AdminDashboard({ access }: { access: Access }) {
 						<Badge variant="outline">
 							<Activity /> Accès journalisé
 						</Badge>
-						<Badge variant="secondary">Moindre privilège</Badge>
 					</div>
 				</div>
 			</header>
 
-			<div className="mx-auto grid max-w-[90rem] gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[240px_minmax(0,1fr)]">
-				<nav
-					className="flex gap-1 overflow-x-auto lg:flex-col"
-					aria-label="Sections d’administration"
-				>
-					{NAVIGATION.filter((item) =>
-						allowed("permission" in item ? item.permission : undefined),
-					).map((item) => {
-						const Icon = item.icon;
-						return (
-							<button
-								key={item.id}
-								type="button"
-								onClick={() => setSection(item.id)}
-								className={cn(
-									"flex h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors lg:w-full",
-									section === item.id
-										? "bg-primary-subtle text-primary"
-										: "text-muted-foreground hover:bg-accent hover:text-foreground",
-								)}
-							>
-								<Icon className="size-4" /> {item.label}
-							</button>
-						);
-					})}
-				</nav>
+			<div className="mx-auto grid w-full max-w-[82rem] gap-4 px-3 py-4 sm:px-5 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-6 lg:py-6">
+				<aside className="min-w-0">
+					<nav
+						className="flex gap-1 overflow-x-auto rounded-xl border border-border bg-surface p-1 lg:sticky lg:top-20 lg:flex-col lg:p-2"
+						aria-label="Sections d’administration"
+					>
+						{NAVIGATION.filter((item) =>
+							allowed("permission" in item ? item.permission : undefined),
+						).map((item) => {
+							const Icon = item.icon;
+							const isCurrent = section === item.id;
+							return (
+								<button
+									key={item.id}
+									type="button"
+									onClick={() => setSection(item.id)}
+									aria-current={isCurrent ? "page" : undefined}
+									className={cn(
+										"flex h-9 shrink-0 items-center gap-2 rounded-lg px-3 text-left text-sm font-medium transition-colors lg:w-full",
+										isCurrent
+											? "bg-primary-subtle text-primary"
+											: "text-muted-foreground hover:bg-accent hover:text-foreground",
+									)}
+								>
+									<Icon className="size-4" /> {item.label}
+								</button>
+							);
+						})}
+					</nav>
+				</aside>
 
-				<main className="min-w-0">
+				<main className="min-w-0 pb-10">
 					{section === "overview" && (
 						<Overview permissions={access.permissions} />
 					)}
@@ -189,7 +194,7 @@ function Overview({ permissions }: { permissions: Permission[] }) {
 				{cards.map(([label, value, Icon]) => (
 					<div
 						key={label}
-						className="rounded-xl border border-border bg-surface p-4 shadow-e1"
+						className="rounded-xl border border-border bg-surface p-4"
 					>
 						<div className="flex items-center justify-between">
 							<p className="text-xs font-medium text-muted-foreground">

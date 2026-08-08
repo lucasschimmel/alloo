@@ -2,13 +2,21 @@
 
 import { useMutation } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { Search, ShieldPlus, UserRoundCheck, UserRoundX } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import {
+	Clock3,
+	Search,
+	ShieldPlus,
+	UserRoundCheck,
+	UserRoundX,
+	UsersRound,
+} from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ConfirmationDialog } from "@/components/admin/confirmation-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { UserAvatar } from "@/components/ui/user-avatar";
+import { cn } from "@/lib/utils";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 
@@ -21,9 +29,28 @@ const ROLES = [
 	["auditor", "Auditeur"],
 ] as const;
 
+const ROLE_DETAILS: Record<(typeof ROLES)[number][0], string> = {
+	owner:
+		"Gouvernance des accès, de la confidentialité et de l’audit, sans modération implicite.",
+	administrator:
+		"Gouvernance opérationnelle, sans attribution propriétaire/administrateur ni modération implicite.",
+	moderator:
+		"Traitement des signalements, restrictions ciblées et examen des recours.",
+	support:
+		"Accès minimal au dashboard et aux seules données utilisateur utiles au support.",
+	privacy_officer:
+		"Prise en charge des demandes liées aux droits sur les données.",
+	auditor: "Lecture seule des métadonnées autorisées et du journal d’audit.",
+};
+
 type Role = (typeof ROLES)[number][0];
 type PendingAction =
-	| { type: "grant"; userId: Id<"users"> }
+	| {
+			type: "grant";
+			userId: Id<"users">;
+			targetLabel: string;
+			targetUsername?: string;
+	  }
 	| { type: "review"; assignmentId: Id<"platformRoleAssignments"> }
 	| { type: "revoke"; assignmentId: Id<"platformRoleAssignments"> };
 
@@ -73,19 +100,57 @@ export function RolesPanel({ canManage }: { canManage: boolean }) {
 			setResults(undefined);
 			return;
 		}
+		let cancelled = false;
+		setResults(undefined);
 		const timeout = window.setTimeout(() => {
 			void searchUsers({ search: normalized })
-				.then(setResults)
+				.then((users) => {
+					if (!cancelled) setResults(users);
+				})
 				.catch((cause: unknown) => {
-					setError(
-						cause instanceof Error
-							? cause.message
-							: "Recherche utilisateur impossible",
-					);
+					if (!cancelled) {
+						setError(
+							cause instanceof Error
+								? cause.message
+								: "Recherche utilisateur impossible",
+						);
+					}
 				});
 		}, 250);
-		return () => window.clearTimeout(timeout);
+		return () => {
+			cancelled = true;
+			window.clearTimeout(timeout);
+		};
 	}, [search, searchUsers]);
+
+	const orderedAssignments = useMemo(() => {
+		if (!assignments) return undefined;
+		const now = Date.now();
+		return [...assignments].sort((left, right) => {
+			const leftActive =
+				left.revokedAt === undefined &&
+				(left.expiresAt === undefined || left.expiresAt > now);
+			const rightActive =
+				right.revokedAt === undefined &&
+				(right.expiresAt === undefined || right.expiresAt > now);
+			if (leftActive !== rightActive) return rightActive ? 1 : -1;
+			return right.assignedAt - left.assignedAt;
+		});
+	}, [assignments]);
+
+	const activeCount =
+		orderedAssignments?.filter(
+			(assignment) =>
+				assignment.revokedAt === undefined &&
+				(assignment.expiresAt === undefined ||
+					assignment.expiresAt > Date.now()),
+		).length ?? 0;
+	const selectedRoleLabel =
+		ROLES.find(([value]) => value === role)?.[1] ?? role;
+	const pendingGrantTarget =
+		pendingAction?.type === "grant"
+			? `${pendingAction.targetLabel}${pendingAction.targetUsername ? ` (@${pendingAction.targetUsername})` : ""}`
+			: null;
 
 	const grant = async (userId: Id<"users">) => {
 		setBusy(userId);
@@ -138,174 +203,324 @@ export function RolesPanel({ canManage }: { canManage: boolean }) {
 	};
 
 	return (
-		<section>
-			<h2 className="text-xl font-semibold">Équipe et rôles</h2>
-			<p className="mt-1 text-sm text-muted-foreground">
-				Les rôles globaux sont indépendants des rôles dans les groupes. Les
-				cumuls sont explicites.
-			</p>
+		<section aria-labelledby="roles-title">
+			<div className="flex flex-wrap items-end justify-between gap-3">
+				<div>
+					<h2 id="roles-title" className="text-xl font-semibold tracking-tight">
+						Équipe et rôles
+					</h2>
+					<p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+						Gérez les accès à l’échelle d’Alloo. Les rôles de plateforme sont
+						indépendants de ceux des groupes.
+					</p>
+				</div>
+				{orderedAssignments && (
+					<Badge variant="outline" className="h-6 px-2.5 tabular-nums">
+						{activeCount} accès {activeCount === 1 ? "actif" : "actifs"}
+					</Badge>
+				)}
+			</div>
+
 			{error && (
-				<p role="alert" className="mt-3 text-sm text-destructive">
+				<p
+					role="alert"
+					className="mt-4 rounded-lg border border-destructive/20 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+				>
 					{error}
 				</p>
 			)}
 
-			{canManage && (
-				<div className="mt-5 rounded-xl border border-border bg-surface p-4 shadow-e1">
-					<h3 className="flex items-center gap-2 text-sm font-semibold">
-						<ShieldPlus className="size-4 text-primary" /> Attribuer un rôle
-					</h3>
-					<div className="mt-3 grid gap-2 sm:grid-cols-[1fr_180px]">
-						<div className="relative">
-							<Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-							<Input
-								value={search}
-								onChange={(event) => setSearch(event.target.value)}
-								placeholder="Username (2 caractères minimum)"
-								className="pl-9"
-							/>
+			<div
+				className={cn(
+					"mt-5 grid items-start gap-4",
+					canManage && "xl:grid-cols-[minmax(18rem,22rem)_minmax(0,1fr)]",
+				)}
+			>
+				{canManage && (
+					<aside className="overflow-hidden rounded-xl border border-border bg-surface xl:sticky xl:top-20">
+						<div className="border-b border-border px-4 py-3.5">
+							<h3 className="flex items-center gap-2 text-sm font-semibold">
+								<ShieldPlus className="size-4 text-primary" /> Attribuer un rôle
+							</h3>
+							<p className="mt-1 text-xs text-muted-foreground">
+								Choisissez une personne, son périmètre, puis justifiez l’accès.
+							</p>
 						</div>
-						<select
-							value={role}
-							onChange={(event) => setRole(event.target.value as Role)}
-							className="h-9 rounded-lg border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring/30"
-						>
-							{ROLES.map(([value, label]) => (
-								<option key={value} value={value}>
-									{label}
-								</option>
-							))}
-						</select>
-					</div>
-					<Input
-						className="mt-2"
-						value={reason}
-						onChange={(event) => setReason(event.target.value)}
-						placeholder="Motif obligatoire de l’attribution"
-					/>
-					{results && results.length > 0 && (
-						<div className="mt-2 divide-y divide-border rounded-lg border border-border">
-							{results.map((user) => (
-								<div key={user._id} className="flex items-center gap-3 p-2.5">
-									<UserAvatar
-										src={user.image}
-										fallback={user.displayName ?? user.username ?? "?"}
-										size="sm"
-									/>
-									<div className="min-w-0 flex-1">
-										<p className="truncate text-sm font-medium">
-											{user.displayName ?? user.username}
-										</p>
-										<p className="truncate text-xs text-muted-foreground">
-											@{user.username}
-										</p>
-									</div>
-									<Button
-										size="sm"
-										disabled={reason.trim().length < 3 || busy === user._id}
-										onClick={() =>
-											setPendingAction({ type: "grant", userId: user._id })
-										}
-									>
-										Attribuer
-									</Button>
-								</div>
-							))}
-						</div>
-					)}
-				</div>
-			)}
 
-			<div className="mt-5 overflow-hidden rounded-xl border border-border bg-surface">
-				<div className="border-b border-border px-4 py-3">
-					<h3 className="text-sm font-semibold">Historique des attributions</h3>
-				</div>
-				<div className="divide-y divide-border">
-					{assignments?.map((assignment) => {
-						const isActive =
-							assignment.revokedAt === undefined &&
-							(assignment.expiresAt === undefined ||
-								assignment.expiresAt > Date.now());
-						const reviewDueAt =
-							(assignment.lastReviewedAt ?? assignment.assignedAt) +
-							ACCESS_REVIEW_INTERVAL_MS;
-						const reviewOverdue = isActive && reviewDueAt <= Date.now();
-						return (
-							<div
-								key={assignment._id}
-								className="flex flex-wrap items-center gap-3 px-4 py-3"
+						<div className="space-y-4 p-4">
+							<label
+								htmlFor="role-account-search"
+								className="block space-y-1.5"
 							>
-								<UserAvatar
-									src={assignment.user?.image}
-									fallback={
-										assignment.user?.displayName ??
-										assignment.user?.username ??
-										"?"
-									}
-									size="sm"
-								/>
-								<div className="min-w-40 flex-1">
-									<p className="truncate text-sm font-medium">
-										{assignment.user?.displayName ??
-											assignment.user?.username ??
-											"Compte supprimé"}
-									</p>
-									<p className="text-xs text-muted-foreground">
-										{assignment.reason}
-									</p>
-									<p className="mt-1 text-xs text-muted-foreground">
-										Revue {reviewOverdue ? "en retard depuis le" : "prévue le"}{" "}
-										{new Date(reviewDueAt).toLocaleDateString("fr-FR")}
-									</p>
+								<span className="text-xs font-medium">Compte</span>
+								<div className="relative">
+									<Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+									<Input
+										id="role-account-search"
+										value={search}
+										onChange={(event) => setSearch(event.target.value)}
+										placeholder="Rechercher par username"
+										aria-describedby="account-search-hint"
+										className="h-10 bg-surface pl-9 text-sm"
+									/>
 								</div>
-								<Badge variant={isActive ? "secondary" : "outline"}>
-									{ROLES.find(([value]) => value === assignment.role)?.[1]}
-								</Badge>
-								<Badge variant={isActive ? "default" : "outline"}>
-									{isActive ? "Actif" : "Inactif"}
-								</Badge>
-								{reviewOverdue && (
-									<Badge variant="destructive">Revue en retard</Badge>
+								<span
+									id="account-search-hint"
+									className="block text-[11px] text-muted-foreground"
+								>
+									Deux caractères minimum. Seules les informations utiles sont
+									affichées.
+								</span>
+							</label>
+
+							<label htmlFor="platform-role" className="block space-y-1.5">
+								<span className="text-xs font-medium">Rôle de plateforme</span>
+								<select
+									id="platform-role"
+									value={role}
+									onChange={(event) => setRole(event.target.value as Role)}
+									aria-describedby="platform-role-description"
+									className="h-10 w-full rounded-lg border border-input bg-surface px-3 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/30"
+								>
+									{ROLES.map(([value, label]) => (
+										<option key={value} value={value}>
+											{label}
+										</option>
+									))}
+								</select>
+								<span
+									id="platform-role-description"
+									className="block text-[11px] leading-relaxed text-muted-foreground"
+								>
+									{ROLE_DETAILS[role]}
+								</span>
+							</label>
+
+							<label
+								htmlFor="role-assignment-reason"
+								className="block space-y-1.5"
+							>
+								<span className="text-xs font-medium">Motif de l’accès</span>
+								<Input
+									id="role-assignment-reason"
+									className="h-10 bg-surface text-sm"
+									value={reason}
+									onChange={(event) => setReason(event.target.value)}
+									placeholder="Ex. permanence support d’août"
+									minLength={3}
+									maxLength={500}
+									aria-describedby="role-assignment-reason-hint"
+								/>
+								<span
+									id="role-assignment-reason-hint"
+									className="block text-[11px] text-muted-foreground"
+								>
+									3 caractères minimum. Ce motif reste dans le dossier d’accès.
+								</span>
+							</label>
+
+							<div aria-live="polite">
+								{search.trim().length < 2 && (
+									<p className="rounded-lg bg-surface-sunken px-3 py-2.5 text-xs text-muted-foreground">
+										Saisissez un username pour choisir le compte destinataire.
+									</p>
 								)}
-								{canManage && isActive && (
-									<div className="flex gap-1">
-										<Button
-											variant="ghost"
-											size="sm"
-											onClick={() => {
-												setActionReason("");
-												setPendingAction({
-													type: "review",
-													assignmentId: assignment._id,
-												});
-											}}
-										>
-											<UserRoundCheck /> Revoir
-										</Button>
-										<Button
-											variant="ghost"
-											size="sm"
-											className="text-destructive"
-											onClick={() => {
-												setActionReason("");
-												setPendingAction({
-													type: "revoke",
-													assignmentId: assignment._id,
-												});
-											}}
-										>
-											<UserRoundX /> Révoquer
-										</Button>
+								{search.trim().length >= 2 && results === undefined && (
+									<p className="px-1 py-2 text-xs text-muted-foreground">
+										Recherche en cours…
+									</p>
+								)}
+								{results?.length === 0 && (
+									<p className="rounded-lg border border-border px-3 py-2.5 text-xs text-muted-foreground">
+										Aucun compte ne correspond à cette recherche.
+									</p>
+								)}
+								{results && results.length > 0 && (
+									<div className="max-h-64 divide-y divide-border overflow-y-auto rounded-lg border border-border">
+										{results.map((user) => (
+											<div
+												key={user._id}
+												className="flex items-center gap-2.5 p-2.5"
+											>
+												<UserAvatar
+													src={user.image}
+													fallback={user.displayName ?? user.username ?? "?"}
+													size="sm"
+												/>
+												<div className="min-w-0 flex-1">
+													<p className="truncate text-sm font-medium">
+														{user.displayName ?? user.username}
+													</p>
+													<p className="truncate text-[11px] text-muted-foreground">
+														@{user.username}
+													</p>
+												</div>
+												<Button
+													size="lg"
+													className="h-9"
+													disabled={
+														reason.trim().length < 3 || busy === user._id
+													}
+													onClick={() =>
+														setPendingAction({
+															type: "grant",
+															userId: user._id,
+															targetLabel:
+																user.displayName ?? user.username ?? "Compte",
+															targetUsername: user.username,
+														})
+													}
+												>
+													Choisir
+												</Button>
+											</div>
+										))}
 									</div>
 								)}
 							</div>
-						);
-					})}
-					{assignments?.length === 0 && (
-						<p className="p-6 text-center text-sm text-muted-foreground">
-							Aucune attribution.
-						</p>
-					)}
+						</div>
+					</aside>
+				)}
+
+				<div className="overflow-hidden rounded-xl border border-border bg-surface">
+					<div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3.5">
+						<div>
+							<h3 className="flex items-center gap-2 text-sm font-semibold">
+								<UsersRound className="size-4 text-primary" /> Accès attribués
+							</h3>
+							<p className="mt-1 text-xs text-muted-foreground">
+								Les accès actifs sont affichés en premier.
+							</p>
+						</div>
+						{orderedAssignments && (
+							<span className="text-xs tabular-nums text-muted-foreground">
+								{orderedAssignments.length} au total
+							</span>
+						)}
+					</div>
+
+					<div className="divide-y divide-border">
+						{orderedAssignments?.map((assignment) => {
+							const isActive =
+								assignment.revokedAt === undefined &&
+								(assignment.expiresAt === undefined ||
+									assignment.expiresAt > Date.now());
+							const reviewDueAt =
+								(assignment.lastReviewedAt ?? assignment.assignedAt) +
+								ACCESS_REVIEW_INTERVAL_MS;
+							const reviewOverdue = isActive && reviewDueAt <= Date.now();
+
+							return (
+								<div
+									key={assignment._id}
+									className="grid gap-3 px-4 py-4 sm:grid-cols-[auto_minmax(0,1fr)]"
+								>
+									<UserAvatar
+										src={assignment.user?.image}
+										fallback={
+											assignment.user?.displayName ??
+											assignment.user?.username ??
+											"?"
+										}
+										size="sm"
+									/>
+									<div className="min-w-0">
+										<div className="flex flex-wrap items-center gap-2">
+											<p className="min-w-0 truncate text-sm font-semibold">
+												{assignment.user?.displayName ??
+													assignment.user?.username ??
+													"Compte supprimé"}
+											</p>
+											<Badge variant="secondary">
+												{
+													ROLES.find(
+														([value]) => value === assignment.role,
+													)?.[1]
+												}
+											</Badge>
+											<Badge
+												variant="outline"
+												className={cn(
+													isActive
+														? "bg-surface-sunken text-foreground"
+														: "text-muted-foreground",
+												)}
+											>
+												{isActive ? "Actif" : "Inactif"}
+											</Badge>
+											{reviewOverdue && (
+												<Badge variant="destructive">Revue en retard</Badge>
+											)}
+										</div>
+										{assignment.user?.username && (
+											<p className="mt-0.5 text-[11px] text-muted-foreground">
+												@{assignment.user.username}
+											</p>
+										)}
+										{assignment.reason && (
+											<p className="mt-2 text-xs text-muted-foreground">
+												Motif : {assignment.reason}
+											</p>
+										)}
+										<p
+											className={cn(
+												"mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground",
+												reviewOverdue && "text-destructive",
+											)}
+										>
+											<Clock3 className="size-3" />
+											Revue{" "}
+											{reviewOverdue ? "en retard depuis le" : "prévue le"}{" "}
+											{new Date(reviewDueAt).toLocaleDateString("fr-FR")}
+										</p>
+
+										{canManage && isActive && (
+											<div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3">
+												<Button
+													variant="outline"
+													size="lg"
+													className="h-9"
+													onClick={() => {
+														setActionReason("");
+														setPendingAction({
+															type: "review",
+															assignmentId: assignment._id,
+														});
+													}}
+												>
+													<UserRoundCheck /> Revoir
+												</Button>
+												<Button
+													variant="destructive"
+													size="lg"
+													className="h-9"
+													onClick={() => {
+														setActionReason("");
+														setPendingAction({
+															type: "revoke",
+															assignmentId: assignment._id,
+														});
+													}}
+												>
+													<UserRoundX /> Révoquer
+												</Button>
+											</div>
+										)}
+									</div>
+								</div>
+							);
+						})}
+						{orderedAssignments?.length === 0 && (
+							<p className="p-6 text-center text-sm text-muted-foreground">
+								Aucune attribution.
+							</p>
+						)}
+						{orderedAssignments === undefined && (
+							<p className="p-6 text-center text-sm text-muted-foreground">
+								Chargement des accès…
+							</p>
+						)}
+					</div>
 				</div>
 			</div>
 			<ConfirmationDialog
@@ -325,7 +540,7 @@ export function RolesPanel({ canManage }: { canManage: boolean }) {
 				}
 				description={
 					pendingAction?.type === "grant"
-						? `Le rôle ${role} sera actif à l’échelle de toute la plateforme avec le motif saisi.`
+						? `Le rôle ${selectedRoleLabel} sera attribué à ${pendingGrantTarget} à l’échelle de toute la plateforme avec le motif saisi.`
 						: pendingAction?.type === "review"
 							? "Consignez les éléments vérifiés et la raison du maintien de cet accès."
 							: "Cet accès sera retiré immédiatement et l’action sera auditée."

@@ -8,8 +8,8 @@
  * @module
  */
 
-import type * as auth from "../auth.js";
 import type * as audit from "../audit.js";
+import type * as auth from "../auth.js";
 import type * as calls from "../calls.js";
 import type * as conversations from "../conversations.js";
 import type * as crons from "../crons.js";
@@ -32,8 +32,8 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
-  auth: typeof auth;
   audit: typeof audit;
+  auth: typeof auth;
   calls: typeof calls;
   conversations: typeof conversations;
   crons: typeof crons;
