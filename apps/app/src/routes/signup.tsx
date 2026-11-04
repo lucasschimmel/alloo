@@ -1,18 +1,15 @@
-"use client";
-
 import { useAuthActions } from "@convex-dev/auth/react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useConvexAuth } from "convex/react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AuthDivider, AuthShell } from "@/components/layout/auth-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-export default function SignupPage() {
+function SignupPage() {
 	const { signIn } = useAuthActions();
 	const { isAuthenticated } = useConvexAuth();
-	const router = useRouter();
+	const navigate = useNavigate();
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
 	const [confirmPassword, setConfirmPassword] = useState("");
@@ -20,8 +17,8 @@ export default function SignupPage() {
 	const [loading, setLoading] = useState(false);
 
 	useEffect(() => {
-		if (isAuthenticated) router.replace("/setup-profile");
-	}, [isAuthenticated, router]);
+		if (isAuthenticated) navigate({ to: "/setup-profile", replace: true });
+	}, [isAuthenticated, navigate]);
 
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
@@ -131,7 +128,7 @@ export default function SignupPage() {
 			<p className="text-center text-sm text-muted-foreground">
 				Déjà un compte ?{" "}
 				<Link
-					href="/login"
+					to="/login"
 					className="font-semibold text-primary hover:underline"
 				>
 					Se connecter
@@ -140,3 +137,5 @@ export default function SignupPage() {
 		</AuthShell>
 	);
 }
+
+export const Route = createFileRoute("/signup")({ component: SignupPage });

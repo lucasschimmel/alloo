@@ -844,6 +844,34 @@ describe("conversations.list", () => {
 		expect(membership?.lastReadAt).toBeGreaterThan(0);
 	});
 
+	it("marks only messages up to the one actually displayed", async () => {
+		const t = setupTest();
+		const lucas = await seedUser(t, "lucas");
+		const camille = await seedUser(t, "camille");
+		const conversationId = await seedDm(t, lucas, camille);
+		await asUser(t, lucas).mutation(api.messages.send, {
+			conversationId,
+			content: "First",
+		});
+		const [first] = await rawMessages(t, conversationId);
+		if (!first) throw new Error("First message missing");
+		await asUser(t, lucas).mutation(api.messages.send, {
+			conversationId,
+			content: "Second",
+		});
+
+		await asUser(t, camille).mutation(api.conversations.markAsRead, {
+			conversationId,
+			messageId: first._id,
+		});
+
+		const [conversation] = await asUser(t, camille).query(
+			api.conversations.list,
+			{},
+		);
+		expect(conversation?.unreadCount).toBe(1);
+	});
+
 	it("caps the unread badge at 99 and flags the overflow", async () => {
 		const t = setupTest();
 		const lucas = await seedUser(t, "lucas");

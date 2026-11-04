@@ -1,13 +1,20 @@
-"use client";
-
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
+import { useRouter } from "@tanstack/react-router";
 import { ConvexReactClient } from "convex/react";
-import type { ReactNode } from "react";
-
-const convex = new ConvexReactClient(
-	process.env.NEXT_PUBLIC_CONVEX_URL as string,
-);
+import { type ReactNode, useState } from "react";
 
 export function ConvexProvider({ children }: { children: ReactNode }) {
-	return <ConvexAuthProvider client={convex}>{children}</ConvexAuthProvider>;
+	// One client per mounted application, never shared between SSR requests.
+	const [client] = useState(
+		() => new ConvexReactClient(import.meta.env.VITE_CONVEX_URL),
+	);
+	const router = useRouter();
+	return (
+		<ConvexAuthProvider
+			client={client}
+			replaceURL={(url) => router.history.replace(url)}
+		>
+			{children}
+		</ConvexAuthProvider>
+	);
 }

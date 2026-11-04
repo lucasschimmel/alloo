@@ -1,5 +1,4 @@
-"use client";
-
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation } from "convex/react";
 import { AnimatePresence, motion, useMotionValue } from "framer-motion";
 import {
@@ -14,13 +13,12 @@ import {
 	Users,
 	Zap,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { FullPageSpinner } from "@/components/ui/spinner";
 import { useCurrentUser } from "@/hooks/use-current-user";
-import { api } from "../../../../convex/_generated/api";
+import { api } from "../../convex/_generated/api";
 
 const slides = [
 	{
@@ -58,16 +56,16 @@ const SWIPE_THRESHOLD = 50;
 function profileRedirect(user: {
 	username?: string;
 	onboardingCompleted?: boolean;
-}): string | null {
+}): "/chat" | "/setup-profile" | null {
 	if (user.onboardingCompleted) return "/chat";
 	if (!user.username) return "/setup-profile";
 	return null;
 }
 
-export default function OnboardingPage() {
+function OnboardingPage() {
 	const { user, isLoading } = useCurrentUser();
 	const completeOnboarding = useMutation(api.users.completeOnboarding);
-	const router = useRouter();
+	const navigate = useNavigate();
 	const [currentSlide, setCurrentSlide] = useState(0);
 	const [direction, setDirection] = useState(0);
 	const dragX = useMotionValue(0);
@@ -76,8 +74,8 @@ export default function OnboardingPage() {
 	// sat above `useCallback` below, so the hook order changed between renders.
 	const redirectTo = isLoading || !user ? null : profileRedirect(user);
 	useEffect(() => {
-		if (redirectTo) router.replace(redirectTo);
-	}, [redirectTo, router]);
+		if (redirectTo) navigate({ to: redirectTo, replace: true });
+	}, [redirectTo, navigate]);
 
 	const goTo = useCallback(
 		(index: number) => {
@@ -92,13 +90,13 @@ export default function OnboardingPage() {
 			goTo(currentSlide + 1);
 		} else {
 			await completeOnboarding();
-			router.replace("/chat");
+			navigate({ to: "/chat", replace: true });
 		}
 	};
 
 	const handleSkip = async () => {
 		await completeOnboarding();
-		router.replace("/chat");
+		navigate({ to: "/chat", replace: true });
 	};
 
 	const handleDragEnd = (_: unknown, info: { offset: { x: number } }) => {
@@ -467,3 +465,7 @@ function PrivacyIllustration() {
 		</div>
 	);
 }
+
+export const Route = createFileRoute("/_authenticated/onboarding")({
+	component: OnboardingPage,
+});

@@ -69,10 +69,10 @@ group calls, file attachments, message search, notifications.
 
 | Layer            | Technology                              |
 | ---------------- | --------------------------------------- |
-| Runtime          | Bun                                     |
+| Runtime          | Node.js server + Bun tooling             |
 | Monorepo         | Turborepo + Bun workspaces              |
 | Language         | TypeScript                              |
-| Framework        | Next.js 16 (App Router, React Compiler) |
+| Framework        | TanStack Start + TanStack Router + Vite |
 | Backend          | Convex                                  |
 | Auth             | Convex Auth (password, Google, GitHub)  |
 | UI               | shadcn/base-ui + Tailwind CSS v4        |
@@ -89,10 +89,10 @@ group calls, file attachments, message search, notifications.
 ```
 alloo/
 ├── apps/
-│   ├── app/          # Chat application (Next.js + Convex)
+│   ├── app/          # Chat application (TanStack Start + Convex)
 │   │   ├── convex/   # Schema, queries, mutations, actions — and their tests
 │   │   └── src/      # Routes, components, hooks, client helpers
-│   └── landing/      # Landing page (Next.js, static)
+│   └── landing/      # Landing page (TanStack Start, SSR)
 ├── e2e/              # Playwright specs, covering both apps
 ├── docs/
 │   ├── adr/          # Durable architecture decisions
@@ -109,7 +109,8 @@ something is genuinely shared between the two apps.
 
 ### Prerequisites
 
-- [Bun](https://bun.sh/) 1.2 or newer
+- [Bun](https://bun.sh/) 1.3.14 or newer
+- [Node.js](https://nodejs.org/) 22.12.0 or newer
 - A [Convex](https://convex.dev/) account
 
 ### Installation
@@ -129,12 +130,19 @@ cp apps/app/.env.example apps/app/.env.local
 cp apps/landing/.env.example apps/landing/.env.local
 ```
 
-Then start the Convex dev deployment, which fills in `NEXT_PUBLIC_CONVEX_URL`
-and `CONVEX_DEPLOYMENT` for you:
+Start or connect your Convex dev deployment:
 
 ```bash
 bun run --cwd apps/app convex
 ```
+
+Set `VITE_CONVEX_URL` in the app configuration to the public deployment URL
+reported by Convex. Set `VITE_APP_URL` in the landing configuration to the app
+origin (defaults to `http://localhost:3000`). Existing `NEXT_PUBLIC_CONVEX_URL`
+and `NEXT_PUBLIC_APP_URL` are supported as explicit compatibility aliases; the
+corresponding `VITE_` variable takes precedence. These public values are baked
+into the build, so rebuild after changing them. Keep server credentials in the
+Convex deployment configuration, without a `VITE_` prefix.
 
 Calls fall back to STUN-only without a TURN relay, which fails behind symmetric
 NAT. See the deployment variables documented in `apps/app/.env.example`.
@@ -146,7 +154,27 @@ bun run dev
 ```
 
 The chat app serves on <http://localhost:3000>, the landing page on
-<http://localhost:3001>.
+<http://localhost:3001>. Override development ports with `ALLOO_APP_PORT` and
+`ALLOO_LANDING_PORT`; the landing dev server also honors `PORT` first.
+
+For production, build and start each service separately:
+
+```bash
+bun run build
+bun run --cwd apps/app start
+# In another terminal:
+bun run --cwd apps/landing start
+```
+
+Each start script runs `node .output/server/index.mjs` from its app directory.
+`PORT` overrides the service port; otherwise the respective `ALLOO_*_PORT`
+variable applies, falling back to 3000 for chat and 3001 for landing. Use separate
+process environments when setting `PORT` for both services. Nitro provides the
+Node server adapter and is pinned to `3.0.260903-beta`; validate adapter upgrades
+with production builds and browser tests.
+
+The migration architecture and tradeoffs are recorded in
+[ADR-002](docs/adr/002-tanstack-start.md).
 
 ## Scripts
 
@@ -158,7 +186,7 @@ Run from the repository root.
 | `bun run build`        | Production build of both apps                       |
 | `bun run lint`         | Biome check (lint + format) across the repo         |
 | `bun run lint:fix`     | Same, applying every safe fix                       |
-| `bun run typecheck`    | `tsc --noEmit` on the root config and both apps     |
+| `bun run typecheck`    | Generate route types, then check root and both apps     |
 | `bun run test`         | Vitest — unit and Convex function tests             |
 | `bun run test:e2e`     | Playwright — builds both apps, then drives them     |
 | `bun run test:e2e:ui`  | Playwright in interactive mode                      |
@@ -180,8 +208,9 @@ has no I/O: the call state machine, time formatting, system-message wording.
 **End-to-end** — `e2e/*.spec.ts` drive real production builds of both apps in
 Chromium, desktop and mobile viewports. Because the suite runs without a Convex
 deployment, it covers what renders before any backend round-trip: the whole
-landing page, the app's public auth routes, and the PWA manifest. Signed-in
-flows are left to the Convex function tests.
+landing page, the app's public auth routes, and the PWA manifest. Backend behavior for signed-in flows is covered by Convex function tests; live
+OAuth callbacks and authenticated browser/media sessions require a configured
+deployment and separate validation.
 
 ```bash
 bun run --cwd apps/app test           # unit + Convex
@@ -201,7 +230,7 @@ and [`docs/ops/platform-administration.md`](docs/ops/platform-administration.md)
 ## Quality Gates
 
 - **Biome** lints and formats every JS, TS and JSON file. CSS is excluded: Biome
-  cannot yet parse the Tailwind v4 at-rules used in `globals.css`.
+  cannot yet parse the Tailwind v4 at-rules used in the application stylesheets.
 - **Husky** runs Biome on staged files before a commit, checks the commit
   message against Conventional Commits, and runs typecheck plus unit tests
   before a push.

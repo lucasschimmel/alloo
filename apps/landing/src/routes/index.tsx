@@ -1,4 +1,7 @@
+import { createFileRoute } from "@tanstack/react-router";
 import { APP_URL, REPO_URL } from "@/lib/config";
+
+export const Route = createFileRoute("/")({ component: LandingPage });
 
 const PILLARS = [
 	{
@@ -22,7 +25,7 @@ const DEMO_MESSAGES = [
 	{ from: "them" as const, text: "Parfait 👌" },
 ];
 
-export default function LandingPage() {
+function LandingPage() {
 	return (
 		<main className="relative min-h-dvh overflow-hidden px-6 py-16 sm:py-24">
 			<div className="relative mx-auto flex w-full max-w-5xl flex-col items-center">

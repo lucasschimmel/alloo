@@ -1,38 +1,37 @@
-"use client";
-
+import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import { useConvexAuth, useMutation } from "convex/react";
-import { useRouter } from "next/navigation";
-import { type ReactNode, useEffect } from "react";
+import { useEffect } from "react";
 import { CallProvider } from "@/components/call/call-provider";
 import { FullPageSpinner } from "@/components/ui/spinner";
-import { api } from "../../../convex/_generated/api";
+import { api } from "../../convex/_generated/api";
 
-export default function ChatLayout({ children }: { children: ReactNode }) {
+function ChatLayout() {
 	const { isAuthenticated, isLoading } = useConvexAuth();
-	const router = useRouter();
+	const navigate = useNavigate();
 	const setOnlineStatus = useMutation(api.users.setOnlineStatus);
 
 	useEffect(() => {
 		if (!isLoading && !isAuthenticated) {
-			router.replace("/login");
+			navigate({ to: "/login", replace: true });
 		}
-	}, [isAuthenticated, isLoading, router]);
+	}, [isAuthenticated, isLoading, navigate]);
 
 	useEffect(() => {
 		if (!isAuthenticated) return;
+		const sessionId = crypto.randomUUID();
 
 		// Initial ping
-		setOnlineStatus({ isOnline: true });
+		void setOnlineStatus({ isOnline: true, sessionId });
 
 		// Heartbeat every 30s to keep lastSeenAt fresh
 		const heartbeat = setInterval(() => {
 			if (!document.hidden) {
-				setOnlineStatus({ isOnline: true });
+				void setOnlineStatus({ isOnline: true, sessionId });
 			}
 		}, 30_000);
 
 		const handleVisibilityChange = () => {
-			setOnlineStatus({ isOnline: !document.hidden });
+			void setOnlineStatus({ isOnline: !document.hidden, sessionId });
 		};
 
 		document.addEventListener("visibilitychange", handleVisibilityChange);
@@ -40,7 +39,7 @@ export default function ChatLayout({ children }: { children: ReactNode }) {
 		return () => {
 			clearInterval(heartbeat);
 			document.removeEventListener("visibilitychange", handleVisibilityChange);
-			setOnlineStatus({ isOnline: false });
+			void setOnlineStatus({ isOnline: false, sessionId });
 		};
 	}, [isAuthenticated, setOnlineStatus]);
 
@@ -50,5 +49,14 @@ export default function ChatLayout({ children }: { children: ReactNode }) {
 
 	if (!isAuthenticated) return null;
 
-	return <CallProvider>{children}</CallProvider>;
+	return (
+		<CallProvider>
+			<Outlet />
+		</CallProvider>
+	);
 }
+
+export const Route = createFileRoute("/_authenticated")({
+	component: ChatLayout,
+	ssr: false,
+});

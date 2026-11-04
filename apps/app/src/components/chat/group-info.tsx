@@ -1,5 +1,6 @@
 "use client";
 
+import { useNavigate } from "@tanstack/react-router";
 import { useMutation } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import {
@@ -15,7 +16,6 @@ import {
 	UserPlus,
 	X,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import { useState } from "react";
 import {
@@ -57,7 +57,7 @@ export function GroupInfo({
 	onClose,
 	onMemberClick,
 }: GroupInfoProps) {
-	const router = useRouter();
+	const navigate = useNavigate();
 	const leaveGroup = useMutation(api.conversations.leaveGroup);
 	const removeMember = useMutation(api.conversations.removeMember);
 	const renameGroup = useMutation(api.conversations.renameGroup);
@@ -124,7 +124,7 @@ export function GroupInfo({
 
 	const handleLeave = async () => {
 		await run(() => leaveGroup({ conversationId: conversation._id }));
-		router.replace("/chat");
+		navigate({ to: "/chat", replace: true });
 	};
 
 	return (

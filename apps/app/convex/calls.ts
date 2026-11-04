@@ -1,7 +1,9 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
+import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import {
+	internalMutation,
 	type MutationCtx,
 	mutation,
 	type QueryCtx,
@@ -9,6 +11,7 @@ import {
 } from "./_generated/server";
 import { getMembership, toPublicUser } from "./helpers";
 import { requireCapability } from "./platformAuth";
+import { enforceRateLimit } from "./rateLimiter";
 
 /**
  * 1:1 call system (DM only).
@@ -29,6 +32,11 @@ import { requireCapability } from "./platformAuth";
 // Max SDP / ICE payload size. A full SDP with candidates is a few KB; 100KB is a
 // generous ceiling that still rejects abuse.
 const MAX_SIGNAL_PAYLOAD = 100_000;
+const MAX_ICE_CANDIDATE_PAYLOAD = 4_000;
+const MAX_PENDING_SIGNALS = 256;
+const RING_TIMEOUT_MS = 30_000;
+const HEARTBEAT_CHECK_MS = 30_000;
+const STALE_CALL_MS = 3 * 60_000;
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -61,6 +69,25 @@ async function getCallParticipants(
 		.query("callParticipants")
 		.withIndex("by_call", (q) => q.eq("callId", callId))
 		.collect();
+}
+
+async function findLiveCall(
+	ctx: QueryCtx | MutationCtx,
+	conversationId: Id<"conversations">,
+): Promise<Doc<"calls"> | null> {
+	const ringing = await ctx.db
+		.query("calls")
+		.withIndex("by_conversation_status", (q) =>
+			q.eq("conversationId", conversationId).eq("status", "ringing"),
+		)
+		.first();
+	if (ringing) return ringing;
+	return await ctx.db
+		.query("calls")
+		.withIndex("by_conversation_status", (q) =>
+			q.eq("conversationId", conversationId).eq("status", "active"),
+		)
+		.first();
 }
 
 /** Idempotent terminal transition + system message insertion. */
@@ -116,6 +143,7 @@ export const initiate = mutation({
 	handler: async (ctx, args) => {
 		const userId = await requireAuth(ctx);
 		await requireCapability(ctx, userId, "start_calls");
+		await enforceRateLimit(ctx, "startCall", userId);
 
 		const conversation = await ctx.db.get(args.conversationId);
 		if (!conversation) throw new Error("Conversation not found");
@@ -137,13 +165,7 @@ export const initiate = mutation({
 		if (!other) throw new Error("No one to call in this conversation");
 
 		// Reject if a call is already live in this conversation.
-		const existing = await ctx.db
-			.query("calls")
-			.withIndex("by_conversation", (q) =>
-				q.eq("conversationId", args.conversationId),
-			)
-			.collect();
-		if (existing.some((c) => c.status === "ringing" || c.status === "active")) {
+		if (await findLiveCall(ctx, args.conversationId)) {
 			throw new Error("A call is already in progress");
 		}
 
@@ -161,6 +183,7 @@ export const initiate = mutation({
 			userId,
 			status: "joined",
 			joinedAt: now,
+			lastHeartbeatAt: now,
 			isMuted: false,
 			isCameraOff: cameraOff,
 			isScreenSharing: false,
@@ -173,6 +196,11 @@ export const initiate = mutation({
 			isCameraOff: cameraOff,
 			isScreenSharing: false,
 		});
+		await ctx.scheduler.runAfter(
+			RING_TIMEOUT_MS,
+			internal.calls.expireRingingCall,
+			{ callId },
+		);
 
 		return callId;
 	},
@@ -189,10 +217,28 @@ export const accept = mutation({
 		const participant = await getParticipant(ctx, args.callId, userId);
 		if (!participant) throw new Error("Not a participant of this call");
 		if (call.status !== "ringing") return; // already resolved
+		if (participant.status !== "ringing") {
+			throw new Error("Only the ringing recipient can accept the call");
+		}
 
 		const now = Date.now();
-		await ctx.db.patch(participant._id, { status: "joined", joinedAt: now });
+		await ctx.db.patch(participant._id, {
+			status: "joined",
+			joinedAt: now,
+			lastHeartbeatAt: now,
+		});
+		const participants = await getCallParticipants(ctx, args.callId);
+		for (const peer of participants) {
+			if (peer.userId !== userId) {
+				await ctx.db.patch(peer._id, { lastHeartbeatAt: now });
+			}
+		}
 		await ctx.db.patch(args.callId, { status: "active", startedAt: now });
+		await ctx.scheduler.runAfter(
+			HEARTBEAT_CHECK_MS,
+			internal.calls.expireInactiveCall,
+			{ callId: args.callId },
+		);
 	},
 });
 
@@ -206,6 +252,10 @@ export const decline = mutation({
 
 		const participant = await getParticipant(ctx, args.callId, userId);
 		if (!participant) throw new Error("Not a participant of this call");
+		if (call.status !== "ringing") return;
+		if (participant.status !== "ringing") {
+			throw new Error("Only the ringing recipient can decline the call");
+		}
 
 		await ctx.db.patch(participant._id, { status: "declined" });
 		await endCall(ctx, call, "declined");
@@ -246,6 +296,54 @@ export const timeout = mutation({
 	},
 });
 
+/** Server-owned expiry also runs when the caller closes the tab. */
+export const expireRingingCall = internalMutation({
+	args: { callId: v.id("calls") },
+	handler: async (ctx, args) => {
+		const call = await ctx.db.get(args.callId);
+		if (call?.status === "ringing") await endCall(ctx, call, "missed");
+	},
+});
+
+export const heartbeat = mutation({
+	args: { callId: v.id("calls") },
+	handler: async (ctx, args) => {
+		const userId = await requireAuth(ctx);
+		const call = await ctx.db.get(args.callId);
+		if (call?.status !== "active") return;
+		const participant = await getParticipant(ctx, args.callId, userId);
+		if (participant?.status !== "joined") return;
+		await ctx.db.patch(participant._id, { lastHeartbeatAt: Date.now() });
+	},
+});
+
+/** End active calls abandoned by a browser that never sent hangup. */
+export const expireInactiveCall = internalMutation({
+	args: { callId: v.id("calls") },
+	handler: async (ctx, args) => {
+		const call = await ctx.db.get(args.callId);
+		if (call?.status !== "active") return;
+		const now = Date.now();
+		const participants = await getCallParticipants(ctx, args.callId);
+		if (
+			participants.some(
+				(participant) =>
+					participant.status !== "joined" ||
+					now - (participant.lastHeartbeatAt ?? participant.joinedAt ?? 0) >
+						STALE_CALL_MS,
+			)
+		) {
+			await endCall(ctx, call, "ended");
+			return;
+		}
+		await ctx.scheduler.runAfter(
+			HEARTBEAT_CHECK_MS,
+			internal.calls.expireInactiveCall,
+			args,
+		);
+	},
+});
+
 export const updateParticipantMedia = mutation({
 	args: {
 		callId: v.id("calls"),
@@ -258,6 +356,13 @@ export const updateParticipantMedia = mutation({
 
 		const participant = await getParticipant(ctx, args.callId, userId);
 		if (!participant) throw new Error("Not a participant of this call");
+		const call = await ctx.db.get(args.callId);
+		if (
+			(call?.status !== "active" && call?.status !== "ringing") ||
+			participant.status !== "joined"
+		) {
+			throw new Error("Call is not active");
+		}
 
 		const patch: Partial<Doc<"callParticipants">> = {};
 		if (args.isMuted !== undefined) patch.isMuted = args.isMuted;
@@ -289,9 +394,14 @@ export const sendSignal = mutation({
 	handler: async (ctx, args) => {
 		const userId = await requireAuth(ctx);
 
-		if (args.payload.length > MAX_SIGNAL_PAYLOAD) {
+		const maxPayload =
+			args.type === "ice-candidate"
+				? MAX_ICE_CANDIDATE_PAYLOAD
+				: MAX_SIGNAL_PAYLOAD;
+		if (args.payload.length > maxPayload) {
 			throw new Error("Signal payload too large");
 		}
+		await enforceRateLimit(ctx, "sendCallSignal", userId);
 
 		const call = await ctx.db.get(args.callId);
 		if (!call || (call.status !== "ringing" && call.status !== "active")) {
@@ -305,6 +415,18 @@ export const sendSignal = mutation({
 		const recipient = await getParticipant(ctx, args.callId, args.toUserId);
 		if (!recipient || args.toUserId === userId) {
 			throw new Error("Invalid signal recipient");
+		}
+		const pending = await ctx.db
+			.query("callSignaling")
+			.withIndex("by_call_to", (q) =>
+				q
+					.eq("callId", args.callId)
+					.eq("toUserId", args.toUserId)
+					.eq("consumed", false),
+			)
+			.take(MAX_PENDING_SIGNALS);
+		if (pending.length >= MAX_PENDING_SIGNALS) {
+			throw new Error("Too many pending call signals");
 		}
 
 		await ctx.db.insert("callSignaling", {
@@ -346,16 +468,7 @@ export const activeCall = query({
 		const membership = await getMembership(ctx, args.conversationId, userId);
 		if (!membership) return null;
 
-		const calls = await ctx.db
-			.query("calls")
-			.withIndex("by_conversation", (q) =>
-				q.eq("conversationId", args.conversationId),
-			)
-			.collect();
-
-		return (
-			calls.find((c) => c.status === "ringing" || c.status === "active") ?? null
-		);
+		return await findLiveCall(ctx, args.conversationId);
 	},
 });
 
@@ -393,7 +506,7 @@ export const pendingSignals = query({
 					.eq("toUserId", userId)
 					.eq("consumed", false),
 			)
-			.collect();
+			.take(MAX_PENDING_SIGNALS);
 	},
 });
 

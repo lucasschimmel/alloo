@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { api } from "./_generated/api";
 import { asUser, seedUser, setupTest } from "./test.setup";
 
@@ -127,11 +127,56 @@ describe("users.setOnlineStatus", () => {
 
 		await asUser(t, userId).mutation(api.users.setOnlineStatus, {
 			isOnline: true,
+			sessionId: "first-tab",
 		});
 
 		const user = await asUser(t, userId).query(api.users.currentUser, {});
 		expect(user?.isOnline).toBe(true);
 		expect(user?.lastSeenAt).toBeTypeOf("number");
+	});
+
+	it("keeps the user online when another tab closes", async () => {
+		const t = setupTest();
+		const userId = await seedUser(t, "camille");
+		const client = asUser(t, userId);
+		await client.mutation(api.users.setOnlineStatus, {
+			isOnline: true,
+			sessionId: "first-tab",
+		});
+		await client.mutation(api.users.setOnlineStatus, {
+			isOnline: true,
+			sessionId: "second-tab",
+		});
+
+		await client.mutation(api.users.setOnlineStatus, {
+			isOnline: false,
+			sessionId: "first-tab",
+		});
+
+		expect((await client.query(api.users.currentUser, {}))?.isOnline).toBe(
+			true,
+		);
+	});
+
+	it("expires a tab that disappears without sending an offline event", async () => {
+		vi.useFakeTimers();
+		try {
+			const t = setupTest();
+			const userId = await seedUser(t, "camille");
+			const client = asUser(t, userId);
+			await client.mutation(api.users.setOnlineStatus, {
+				isOnline: true,
+				sessionId: "abandoned-tab",
+			});
+
+			await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+			expect((await client.query(api.users.currentUser, {}))?.isOnline).toBe(
+				false,
+			);
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });
 

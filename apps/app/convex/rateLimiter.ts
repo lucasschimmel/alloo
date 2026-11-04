@@ -32,6 +32,10 @@ export const RATE_LIMITS = {
 	createAppeal: { capacity: 3, refillPerSecond: 1 / 300 },
 	/** Rights remain accessible while scripted duplication is bounded. */
 	createPrivacyRequest: { capacity: 3, refillPerSecond: 1 / 300 },
+	/** ICE can arrive in bursts, but signaling must not grow without bound. */
+	sendCallSignal: { capacity: 120, refillPerSecond: 20 },
+	/** Limits repeated unanswered calls to the same user. */
+	startCall: { capacity: 6, refillPerSecond: 1 / 60 },
 } as const satisfies Record<string, Bucket>;
 
 export type RateLimitName = keyof typeof RATE_LIMITS;

@@ -1,5 +1,6 @@
 "use client";
 
+import { Link } from "@tanstack/react-router";
 import { useMutation, type useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import {
@@ -12,7 +13,6 @@ import {
 	ShieldCheck,
 	UsersRound,
 } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AuditPanel } from "@/components/admin/audit-panel";
 import { ModerationPanel } from "@/components/admin/moderation-panel";
@@ -70,7 +70,7 @@ export function AdminDashboard({ access }: { access: Access }) {
 					<Button
 						variant="ghost"
 						size="icon"
-						render={<Link href="/chat" />}
+						render={<Link to="/chat" />}
 						nativeButton={false}
 						aria-label="Retour aux conversations"
 						className="size-9 rounded-lg"

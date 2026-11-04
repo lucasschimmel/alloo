@@ -1,6 +1,10 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { internal } from "./_generated/api";
+import { internalMutation, mutation, query } from "./_generated/server";
+
+const PRESENCE_LEASE_MS = 60_000;
+const MAX_SESSION_ID_LENGTH = 100;
 
 export const generateUploadUrl = mutation({
 	args: {},
@@ -84,14 +88,80 @@ export const completeOnboarding = mutation({
 });
 
 export const setOnlineStatus = mutation({
-	args: { isOnline: v.boolean() },
+	args: { isOnline: v.boolean(), sessionId: v.string() },
 	handler: async (ctx, args) => {
 		const userId = await getAuthUserId(ctx);
 		if (!userId) return;
+		if (!args.sessionId || args.sessionId.length > MAX_SESSION_ID_LENGTH) {
+			throw new Error("Invalid presence session");
+		}
+		const now = Date.now();
+		const existing = await ctx.db
+			.query("presenceSessions")
+			.withIndex("by_user_session", (q) =>
+				q.eq("userId", userId).eq("sessionId", args.sessionId),
+			)
+			.unique();
+		if (args.isOnline) {
+			if (existing) {
+				await ctx.db.patch(existing._id, {
+					expiresAt: now + PRESENCE_LEASE_MS,
+				});
+			} else {
+				const presenceId = await ctx.db.insert("presenceSessions", {
+					userId,
+					sessionId: args.sessionId,
+					expiresAt: now + PRESENCE_LEASE_MS,
+				});
+				await ctx.scheduler.runAfter(
+					PRESENCE_LEASE_MS,
+					internal.users.expirePresenceSession,
+					{ presenceId },
+				);
+			}
+		} else if (existing) {
+			await ctx.db.delete(existing._id);
+		}
+		const sessions = await ctx.db
+			.query("presenceSessions")
+			.withIndex("by_user", (q) => q.eq("userId", userId))
+			.collect();
 		await ctx.db.patch(userId, {
-			isOnline: args.isOnline,
-			lastSeenAt: Date.now(),
+			isOnline: sessions.some((session) => session.expiresAt > now),
+			lastSeenAt: now,
 		});
+	},
+});
+
+/** Expire an abandoned tab even if its close event never reached the server. */
+export const expirePresenceSession = internalMutation({
+	args: { presenceId: v.id("presenceSessions") },
+	handler: async (ctx, args) => {
+		const session = await ctx.db.get(args.presenceId);
+		if (!session) return;
+		const remaining = session.expiresAt - Date.now();
+		if (remaining > 0) {
+			await ctx.scheduler.runAfter(
+				remaining,
+				internal.users.expirePresenceSession,
+				args,
+			);
+			return;
+		}
+		await ctx.db.delete(session._id);
+		const otherSessions = await ctx.db
+			.query("presenceSessions")
+			.withIndex("by_user", (q) => q.eq("userId", session.userId))
+			.collect();
+		if (!otherSessions.some((other) => other.expiresAt > Date.now())) {
+			const user = await ctx.db.get(session.userId);
+			if (user) {
+				await ctx.db.patch(user._id, {
+					isOnline: false,
+					lastSeenAt: Date.now(),
+				});
+			}
+		}
 	},
 });
 

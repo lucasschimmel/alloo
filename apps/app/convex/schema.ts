@@ -68,6 +68,15 @@ export default defineSchema({
 			searchField: "username",
 		}),
 
+	/** One renewable lease per browser tab; the user is online while any lease lives. */
+	presenceSessions: defineTable({
+		userId: v.id("users"),
+		sessionId: v.string(),
+		expiresAt: v.float64(),
+	})
+		.index("by_user", ["userId"])
+		.index("by_user_session", ["userId", "sessionId"]),
+
 	/** Global staff authority. Rows are retained after revocation for accountability. */
 	platformRoleAssignments: defineTable({
 		userId: v.id("users"),
@@ -346,6 +355,7 @@ export default defineSchema({
 		duration: v.optional(v.float64()),
 	})
 		.index("by_conversation", ["conversationId"])
+		.index("by_conversation_status", ["conversationId", "status"])
 		.index("by_status", ["status"]),
 
 	callParticipants: defineTable({
@@ -359,6 +369,7 @@ export default defineSchema({
 			v.literal("missed"),
 		),
 		joinedAt: v.optional(v.float64()),
+		lastHeartbeatAt: v.optional(v.float64()),
 		leftAt: v.optional(v.float64()),
 		isMuted: v.boolean(),
 		isCameraOff: v.boolean(),

@@ -16,7 +16,10 @@
 			"!**/test-results",
 			"!**/coverage",
 			"!**/bun.lock",
-			"!**/*.css"
+			"!**/*.css",
+			"!**/.output",
+			"!**/.tanstack",
+			"!**/routeTree.gen.ts"
 		]
 	},
 	"formatter": {

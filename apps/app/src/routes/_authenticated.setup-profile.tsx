@@ -1,8 +1,6 @@
-"use client";
-
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation } from "convex/react";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AuthShell } from "@/components/layout/auth-shell";
 import { AvatarPicker } from "@/components/profile/avatar-picker";
 import { ProfileFields } from "@/components/profile/profile-fields";
@@ -17,13 +15,13 @@ import {
 	normalizeUsername,
 	validateUsername,
 } from "@/lib/profile";
-import { api } from "../../../../convex/_generated/api";
+import { api } from "../../convex/_generated/api";
 
-export default function SetupProfilePage() {
+function SetupProfilePage() {
 	const { user, isLoading } = useCurrentUser();
 	const updateProfile = useMutation(api.users.updateProfile);
 	const avatar = useAvatarUpload();
-	const router = useRouter();
+	const navigate = useNavigate();
 
 	const [username, setUsername] = useState("");
 	const [displayName, setDisplayName] = useState("");
@@ -31,15 +29,15 @@ export default function SetupProfilePage() {
 	const [error, setError] = useState("");
 	const [loading, setLoading] = useState(false);
 
-	// If user already has a username, skip to onboarding or chat
-	if (!isLoading && user?.username) {
-		if (!user.onboardingCompleted) {
-			router.replace("/onboarding");
-		} else {
-			router.replace("/chat");
-		}
-		return null;
-	}
+	const redirectTo =
+		!isLoading && user?.username
+			? user.onboardingCompleted
+				? "/chat"
+				: "/onboarding"
+			: null;
+	useEffect(() => {
+		if (redirectTo) void navigate({ to: redirectTo, replace: true });
+	}, [redirectTo, navigate]);
 
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
@@ -61,7 +59,7 @@ export default function SetupProfilePage() {
 				displayName: displayName.trim() || undefined,
 				bio: bio.trim() || undefined,
 			});
-			router.replace("/onboarding");
+			navigate({ to: "/onboarding", replace: true });
 		} catch (err) {
 			setError(
 				err instanceof Error ? err.message : "Ce username est déjà pris",
@@ -71,7 +69,7 @@ export default function SetupProfilePage() {
 		}
 	};
 
-	if (isLoading) {
+	if (isLoading || redirectTo) {
 		return <FullPageSpinner />;
 	}
 
@@ -147,3 +145,7 @@ export default function SetupProfilePage() {
 		</AuthShell>
 	);
 }
+
+export const Route = createFileRoute("/_authenticated/setup-profile")({
+	component: SetupProfilePage,
+});

@@ -1,22 +1,22 @@
-"use client";
-
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useConvexAuth } from "convex/react";
-import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { FullPageSpinner } from "@/components/ui/spinner";
 
-export default function Home() {
+function Home() {
 	const { isAuthenticated, isLoading } = useConvexAuth();
-	const router = useRouter();
+	const navigate = useNavigate();
 
 	useEffect(() => {
 		if (isLoading) return;
 		if (isAuthenticated) {
-			router.replace("/chat");
+			navigate({ to: "/chat", replace: true });
 		} else {
-			router.replace("/login");
+			navigate({ to: "/login", replace: true });
 		}
-	}, [isAuthenticated, isLoading, router]);
+	}, [isAuthenticated, isLoading, navigate]);
 
 	return <FullPageSpinner label="Chargement…" />;
 }
+
+export const Route = createFileRoute("/")({ component: Home });

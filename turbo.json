@@ -2,20 +2,33 @@
 	"$schema": "https://turborepo.com/schema.json",
 	"ui": "stream",
 	"globalDependencies": ["biome.json", "tsconfig.base.json"],
-	"globalEnv": ["NODE_ENV", "CI", "ALLOO_APP_PORT", "ALLOO_LANDING_PORT"],
+	"globalEnv": [
+		"NODE_ENV",
+		"CI",
+		"ALLOO_APP_PORT",
+		"ALLOO_LANDING_PORT",
+		"PORT"
+	],
 	"tasks": {
 		"build": {
 			"dependsOn": ["^build"],
-			"outputs": [".next/**", "!.next/cache/**"],
+			"outputs": [".output/**"],
 			"env": [
+				"VITE_CONVEX_URL",
+				"VITE_APP_URL",
 				"NEXT_PUBLIC_CONVEX_URL",
-				"NEXT_PUBLIC_APP_URL",
-				"ALLOO_DEV_ORIGINS"
+				"NEXT_PUBLIC_APP_URL"
 			]
 		},
 		"dev": {
 			"cache": false,
-			"persistent": true
+			"persistent": true,
+			"env": [
+				"VITE_CONVEX_URL",
+				"VITE_APP_URL",
+				"NEXT_PUBLIC_CONVEX_URL",
+				"NEXT_PUBLIC_APP_URL"
+			]
 		},
 		"start": {
 			"dependsOn": ["build"],

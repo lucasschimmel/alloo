@@ -16,7 +16,7 @@ updated: 2026-08-07
 
 ## Conventions
 
-- Bun workspaces and Turborepo; Next.js App Router, React, TypeScript, Convex, Tailwind CSS v4, Base UI, Vitest, Playwright, and Biome.
+- Bun workspaces and Turborepo; TanStack Start, TanStack Router, Vite, Nitro (Node adapter), React, TypeScript, Convex, Tailwind CSS v4, Base UI, Vitest, Playwright, and Biome.
 - Conventional commits in English; kebab-case source files; named exports; strict TypeScript with explicit Convex validators.
 - Convex queries used by reactive clients tolerate unauthenticated startup where appropriate; privileged mutations always fail explicitly.
 - Existing components, hooks, helpers, and semantic design tokens are extended before new primitives are introduced.

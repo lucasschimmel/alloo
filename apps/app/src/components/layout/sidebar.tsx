@@ -1,6 +1,7 @@
 "use client";
 
 import { useAuthActions } from "@convex-dev/auth/react";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery } from "convex/react";
 import {
 	LogOut,
@@ -12,8 +13,6 @@ import {
 	Users,
 	X,
 } from "lucide-react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useMemo, useState } from "react";
 import { Logo } from "@/components/brand/logo";
@@ -196,8 +195,9 @@ export function Sidebar({ selectedConversation }: SidebarProps) {
 						return (
 							<Link
 								key={conv._id}
-								href={`/chat/${conv._id}`}
-								prefetch={false}
+								to="/chat/$conversationId"
+								params={{ conversationId: conv._id }}
+								preload={false}
 								className={cn(
 									"flex h-16 w-full items-center gap-3 rounded-lg px-2 text-left transition-colors",
 									isActive
@@ -295,7 +295,7 @@ export function Sidebar({ selectedConversation }: SidebarProps) {
 						<Button
 							variant="ghost"
 							size="icon"
-							render={<Link href="/admin" />}
+							render={<Link to="/admin" />}
 							nativeButton={false}
 							aria-label="Administration"
 							className="size-9 flex-shrink-0 rounded-lg text-primary"
@@ -363,7 +363,7 @@ function NewDMDialog({
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 }) {
-	const router = useRouter();
+	const navigate = useNavigate();
 	const [search, setSearch] = useState("");
 	const results = useQuery(api.users.searchUsers, { query: search });
 	const createDM = useMutation(api.conversations.createDM);
@@ -372,7 +372,7 @@ function NewDMDialog({
 		const conversationId = await createDM({ userId });
 		onOpenChange(false);
 		setSearch("");
-		router.push(`/chat/${conversationId}`);
+		navigate({ to: "/chat/$conversationId", params: { conversationId } });
 	};
 
 	return (
@@ -450,7 +450,7 @@ function NewGroupDialog({
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 }) {
-	const router = useRouter();
+	const navigate = useNavigate();
 	const [name, setName] = useState("");
 	const [members, setMembers] = useState<SelectableUser[]>([]);
 	const createGroup = useMutation(api.conversations.createGroup);
@@ -470,7 +470,10 @@ function NewGroupDialog({
 			onOpenChange(false);
 			setName("");
 			setMembers([]);
-			router.push(`/chat/${result.conversationId}`);
+			navigate({
+				to: "/chat/$conversationId",
+				params: { conversationId: result.conversationId },
+			});
 		} catch (err) {
 			setError(
 				err instanceof Error

@@ -1,8 +1,10 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
+import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import {
+	internalMutation,
 	type MutationCtx,
 	mutation,
 	type QueryCtx,
@@ -404,11 +406,35 @@ export const setTyping = mutation({
 		if (existing) {
 			await ctx.db.patch(existing._id, { expiresAt });
 		} else {
-			await ctx.db.insert("typingIndicators", {
+			const indicatorId = await ctx.db.insert("typingIndicators", {
 				conversationId: args.conversationId,
 				userId,
 				expiresAt,
 			});
+			await ctx.scheduler.runAfter(
+				TYPING_TTL_MS,
+				internal.messages.expireTypingIndicator,
+				{ indicatorId },
+			);
+		}
+	},
+});
+
+/** One scheduled chain per indicator keeps reactive typing queries fresh. */
+export const expireTypingIndicator = internalMutation({
+	args: { indicatorId: v.id("typingIndicators") },
+	handler: async (ctx, args) => {
+		const indicator = await ctx.db.get(args.indicatorId);
+		if (!indicator) return;
+		const remaining = indicator.expiresAt - Date.now();
+		if (remaining <= 0) {
+			await ctx.db.delete(indicator._id);
+		} else {
+			await ctx.scheduler.runAfter(
+				remaining,
+				internal.messages.expireTypingIndicator,
+				args,
+			);
 		}
 	},
 });

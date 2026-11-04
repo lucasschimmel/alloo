@@ -11,14 +11,6 @@ import type { Id } from "./_generated/dataModel";
 import type { SystemMessageKind } from "./helpers";
 import schema from "./schema";
 
-// `vite/client` is not installed (vitest vendors Vite), so the one API we borrow
-// from it is declared here.
-declare global {
-	interface ImportMeta {
-		glob(patterns: string[]): Record<string, () => Promise<unknown>>;
-	}
-}
-
 // Convex functions are loaded lazily by convex-test; test files are excluded so
 // they are never mistaken for function modules.
 const modules = import.meta.glob([

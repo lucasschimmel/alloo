@@ -1,7 +1,6 @@
 "use client";
 
 import { Camera, Loader2, User } from "lucide-react";
-import Image from "next/image";
 import { useRef } from "react";
 import { cn } from "@/lib/utils";
 
@@ -35,7 +34,11 @@ export function AvatarPicker({
 				className="group relative flex size-24 items-center justify-center overflow-hidden rounded-full bg-surface-sunken ring-1 ring-border transition-colors hover:bg-accent"
 			>
 				{shown ? (
-					<Image src={shown} alt="" fill className="object-cover" />
+					<img
+						src={shown}
+						alt=""
+						className="absolute inset-0 size-full object-cover"
+					/>
 				) : (
 					<User className="size-9 text-muted-foreground" />
 				)}

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import {
@@ -588,6 +588,28 @@ describe("messages.listPinned", () => {
 });
 
 describe("messages typing indicators", () => {
+	it("removes a typing indicator after its lease expires", async () => {
+		vi.useFakeTimers();
+		try {
+			const t = setupTest();
+			const lucas = await seedUser(t, "lucas");
+			const camille = await seedUser(t, "camille");
+			const conversationId = await seedDm(t, lucas, camille);
+			await asUser(t, lucas).mutation(api.messages.setTyping, {
+				conversationId,
+			});
+
+			await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+			expect(
+				await asUser(t, camille).query(api.messages.getTypingUsers, {
+					conversationId,
+				}),
+			).toEqual([]);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
 	it("shows the other participant as typing", async () => {
 		const t = setupTest();
 		const lucas = await seedUser(t, "lucas");

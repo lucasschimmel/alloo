@@ -1,9 +1,9 @@
 "use client";
 
+import { useNavigate } from "@tanstack/react-router";
 import { useMutation, usePaginatedQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { ArrowLeft, Phone, Users, Video } from "lucide-react";
-import { useRouter } from "next/navigation";
 import {
 	useCallback,
 	useEffect,
@@ -35,6 +35,7 @@ const MESSAGES_PAGE_SIZE = 40;
 /** Distance from the top of the scroller that triggers loading older messages. */
 const LOAD_MORE_THRESHOLD_PX = 240;
 const HIGHLIGHT_DURATION_MS = 1600;
+const AUTO_SCROLL_THRESHOLD_PX = 80;
 const UNKNOWN_NAME = "Inconnu";
 
 type Conversation = NonNullable<
@@ -51,7 +52,7 @@ interface ChatViewProps {
 
 export function ChatView({ conversation }: ChatViewProps) {
 	const conversationId = conversation._id;
-	const router = useRouter();
+	const navigate = useNavigate();
 	const { user } = useCurrentUser();
 	const { startCall } = useCallContext();
 
@@ -87,6 +88,9 @@ export function ChatView({ conversation }: ChatViewProps) {
 	const messageRefs = useRef(new Map<string, HTMLDivElement>());
 	/** Scroll height captured just before older messages are prepended. */
 	const heightBeforeLoadMore = useRef<number | null>(null);
+	const lastReadMessageId = useRef<string | null>(null);
+	const lastRenderedConversationId = useRef<string | null>(null);
+	const stickToBottom = useRef(true);
 
 	const [showGroupInfo, setShowGroupInfo] = useState(false);
 	const [profileUser, setProfileUser] = useState<ProfileUser | null>(null);
@@ -105,17 +109,53 @@ export function ChatView({ conversation }: ChatViewProps) {
 	}, []);
 
 	const newestMessageId = messages.at(-1)?._id ?? null;
+	const isNearBottom = useCallback((el: HTMLDivElement) => {
+		return (
+			el.scrollHeight - el.scrollTop - el.clientHeight <=
+			AUTO_SCROLL_THRESHOLD_PX
+		);
+	}, []);
+	const markVisibleMessagesRead = useCallback(() => {
+		const el = scrollRef.current;
+		if (
+			!el ||
+			!newestMessageId ||
+			document.hidden ||
+			!isNearBottom(el) ||
+			lastReadMessageId.current === newestMessageId
+		)
+			return;
+		lastReadMessageId.current = newestMessageId;
+		void markAsRead({ conversationId, messageId: newestMessageId }).catch(
+			() => {
+				lastReadMessageId.current = null;
+			},
+		);
+	}, [conversationId, isNearBottom, markAsRead, newestMessageId]);
 
-	// Stick to the bottom for new messages only. Prepending older ones must not
-	// yank the reader back down.
+	// Follow new messages only while the reader is at the bottom.
 	useEffect(() => {
 		if (!newestMessageId) return;
-		scrollRef.current?.scrollTo({
-			top: scrollRef.current.scrollHeight,
-			behavior: "smooth",
-		});
-		void markAsRead({ conversationId }).catch(() => {});
-	}, [newestMessageId, conversationId, markAsRead]);
+		const el = scrollRef.current;
+		if (!el) return;
+		const firstRender = lastRenderedConversationId.current !== conversationId;
+		if (firstRender) {
+			lastRenderedConversationId.current = conversationId;
+			lastReadMessageId.current = null;
+			stickToBottom.current = true;
+		}
+		if (stickToBottom.current) {
+			if (firstRender) el.scrollTop = el.scrollHeight;
+			else el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+			markVisibleMessagesRead();
+		}
+	}, [newestMessageId, conversationId, markVisibleMessagesRead]);
+
+	useEffect(() => {
+		document.addEventListener("visibilitychange", markVisibleMessagesRead);
+		return () =>
+			document.removeEventListener("visibilitychange", markVisibleMessagesRead);
+	}, [markVisibleMessagesRead]);
 
 	// Keep the reader anchored on the same message after older ones are prepended.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: `messages` is the trigger, not a value read here — the correction must run right after the list grows
@@ -129,11 +169,14 @@ export function ChatView({ conversation }: ChatViewProps) {
 
 	const handleScroll = useCallback(() => {
 		const el = scrollRef.current;
-		if (!el || status !== "CanLoadMore") return;
+		if (!el) return;
+		stickToBottom.current = isNearBottom(el);
+		markVisibleMessagesRead();
+		if (status !== "CanLoadMore") return;
 		if (el.scrollTop > LOAD_MORE_THRESHOLD_PX) return;
 		heightBeforeLoadMore.current = el.scrollHeight;
 		loadMore(MESSAGES_PAGE_SIZE);
-	}, [status, loadMore]);
+	}, [status, loadMore, isNearBottom, markVisibleMessagesRead]);
 
 	const otherDmMember =
 		conversation.type === "dm" && user
@@ -159,7 +202,7 @@ export function ChatView({ conversation }: ChatViewProps) {
 						size="icon"
 						aria-label="Retour aux conversations"
 						className="size-9 flex-shrink-0 rounded-lg md:hidden"
-						onClick={() => router.push("/chat")}
+						onClick={() => navigate({ to: "/chat" })}
 					>
 						<ArrowLeft className="size-5" />
 					</Button>

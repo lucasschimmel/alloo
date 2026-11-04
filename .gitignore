@@ -47,3 +47,8 @@ test-results/
 *.tsbuildinfo
 next-env.d.ts
 .claude/
+
+# TanStack Start / Nitro and local workflow state
+.output/
+.tanstack/
+.codex/

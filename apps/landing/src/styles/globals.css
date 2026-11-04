@@ -1,4 +1,9 @@
+@import "@fontsource-variable/figtree";
 @import "tailwindcss";
+
+:root {
+	--font-figtree: "Figtree Variable";
+}
 
 /* Alloo — same tokens as apps/app (see apps/app/DESIGN.md), trimmed to what
    the landing needs. Neutral surfaces, one blue, no decoration. */

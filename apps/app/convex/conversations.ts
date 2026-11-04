@@ -697,14 +697,24 @@ export const leaveGroup = mutation({
 });
 
 export const markAsRead = mutation({
-	args: { conversationId: v.id("conversations") },
+	args: {
+		conversationId: v.id("conversations"),
+		messageId: v.optional(v.id("messages")),
+	},
 	handler: async (ctx, args) => {
 		const userId = await getAuthUserId(ctx);
 		if (!userId) return;
 
 		const membership = await getMembership(ctx, args.conversationId, userId);
 		if (membership) {
-			await ctx.db.patch(membership._id, { lastReadAt: Date.now() });
+			const message = args.messageId ? await ctx.db.get(args.messageId) : null;
+			if (args.messageId && message?.conversationId !== args.conversationId) {
+				throw new Error("Message not found in this conversation");
+			}
+			const readAt = message?._creationTime ?? Date.now();
+			await ctx.db.patch(membership._id, {
+				lastReadAt: Math.max(membership.lastReadAt ?? 0, readAt),
+			});
 		}
 	},
 });

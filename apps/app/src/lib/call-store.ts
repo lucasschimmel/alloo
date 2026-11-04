@@ -43,6 +43,7 @@ interface CallState {
 	isReconnecting: boolean;
 
 	startCall: (callId: string, conversationId: string, type: CallType) => void;
+	prepareCall: (conversationId: string, type: CallType) => void;
 	receiveCall: (callId: string, conversationId: string, type: CallType) => void;
 	setConnecting: () => void;
 	setConnected: () => void;
@@ -74,6 +75,8 @@ const initialState = {
 
 export const useCallStore = create<CallState>((set) => ({
 	...initialState,
+	prepareCall: (conversationId, callType) =>
+		set({ conversationId, callType, direction: "outgoing", error: null }),
 
 	startCall: (callId, conversationId, callType) =>
 		set({

@@ -41,11 +41,11 @@ export function VideoGrid({
 		<div className="relative flex-1 p-3">
 			<div className="relative h-full w-full overflow-hidden rounded-3xl bg-black/40 ring-1 ring-white/10">
 				{hasRemoteVideo ? (
-					// biome-ignore lint/a11y/useMediaCaption: live WebRTC stream has no caption track
 					<video
 						ref={remoteRef}
 						autoPlay
 						playsInline
+						muted
 						className="h-full w-full object-cover"
 					/>
 				) : (

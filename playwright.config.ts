@@ -26,24 +26,26 @@ export default defineConfig({
 				"bun run --cwd apps/landing build && bun run --cwd apps/landing start",
 			url: LANDING_URL,
 			// Always start our own: a reused dev server would run with different
-			// NEXT_PUBLIC_* values and add HMR noise to the console assertions.
+			// VITE_* values and add HMR noise to the console assertions.
 			reuseExistingServer: false,
 			timeout: 180_000,
 			stdout: "pipe",
 			env: {
-				NEXT_PUBLIC_APP_URL: APP_URL,
+				VITE_APP_URL: APP_URL,
+				PORT: new URL(LANDING_URL).port,
 			},
 		},
 		{
 			command: "bun run --cwd apps/app build && bun run --cwd apps/app start",
 			url: `${APP_URL}/login`,
 			// Always start our own: a reused dev server would run with different
-			// NEXT_PUBLIC_* values and add HMR noise to the console assertions.
+			// VITE_* values and add HMR noise to the console assertions.
 			reuseExistingServer: false,
 			timeout: 180_000,
 			stdout: "pipe",
 			env: {
-				NEXT_PUBLIC_CONVEX_URL: PLACEHOLDER_CONVEX_URL,
+				VITE_CONVEX_URL: PLACEHOLDER_CONVEX_URL,
+				PORT: new URL(APP_URL).port,
 			},
 		},
 	],

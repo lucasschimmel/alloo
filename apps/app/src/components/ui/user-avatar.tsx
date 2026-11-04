@@ -1,7 +1,6 @@
 "use client";
 
 import { Users } from "lucide-react";
-import Image from "next/image";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 
@@ -62,11 +61,10 @@ export function UserAvatar({
 				className={cn(sizeMap[size], "relative overflow-hidden rounded-full")}
 			>
 				{src ? (
-					<Image
+					<img
 						src={src}
 						alt={fallback}
-						fill
-						className="rounded-full object-cover"
+						className="absolute inset-0 size-full rounded-full object-cover"
 					/>
 				) : (
 					<AvatarFallback

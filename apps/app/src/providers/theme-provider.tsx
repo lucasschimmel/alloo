@@ -1,14 +1,14 @@
 "use client";
 
-import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes";
+import { ThemeProvider as ThemesProvider, useTheme } from "next-themes";
 import * as React from "react";
 
 function ThemeProvider({
 	children,
 	...props
-}: React.ComponentProps<typeof NextThemesProvider>) {
+}: React.ComponentProps<typeof ThemesProvider>) {
 	return (
-		<NextThemesProvider
+		<ThemesProvider
 			attribute="class"
 			defaultTheme="light"
 			enableSystem
@@ -17,7 +17,7 @@ function ThemeProvider({
 		>
 			<ThemeHotkey />
 			{children}
-		</NextThemesProvider>
+		</ThemesProvider>
 	);
 }
 

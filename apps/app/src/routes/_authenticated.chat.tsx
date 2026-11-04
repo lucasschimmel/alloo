@@ -1,11 +1,14 @@
-"use client";
-
-import { useParams, useRouter } from "next/navigation";
-import { type ReactNode, useEffect } from "react";
+import {
+	createFileRoute,
+	Outlet,
+	useNavigate,
+	useParams,
+} from "@tanstack/react-router";
+import { useEffect } from "react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { cn } from "@/lib/utils";
-import type { Id } from "../../../../convex/_generated/dataModel";
+import type { Id } from "../../convex/_generated/dataModel";
 
 /**
  * Two-pane chat shell.
@@ -18,21 +21,21 @@ import type { Id } from "../../../../convex/_generated/dataModel";
  * Full-bleed by design: the app owns the whole viewport. On mobile only one
  * pane is visible at a time; both show from `md` up.
  */
-export default function ChatShellLayout({ children }: { children: ReactNode }) {
+function ChatShellLayout() {
 	const { user, isLoading } = useCurrentUser();
-	const router = useRouter();
-	const params = useParams<{ conversationId?: string }>();
+	const navigate = useNavigate();
+	const params = useParams({ strict: false });
 	const selectedConversation =
 		(params?.conversationId as Id<"conversations"> | undefined) ?? null;
 
 	useEffect(() => {
 		if (isLoading || !user) return;
 		if (!user.username) {
-			router.replace("/setup-profile");
+			navigate({ to: "/setup-profile", replace: true });
 			return;
 		}
 		if (!user.onboardingCompleted) {
-			router.replace("/onboarding");
+			navigate({ to: "/onboarding", replace: true });
 			return;
 		}
 		// An invite link followed before signing in parks the code here; now that
@@ -40,9 +43,13 @@ export default function ChatShellLayout({ children }: { children: ReactNode }) {
 		const pendingInvite = sessionStorage.getItem("pendingInvite");
 		if (pendingInvite) {
 			sessionStorage.removeItem("pendingInvite");
-			router.replace(`/invite/${pendingInvite}`);
+			navigate({
+				to: "/invite/$code",
+				params: { code: pendingInvite },
+				replace: true,
+			});
 		}
-	}, [user, isLoading, router]);
+	}, [user, isLoading, navigate]);
 
 	return (
 		<div className="flex h-dvh overflow-hidden bg-canvas">
@@ -60,8 +67,12 @@ export default function ChatShellLayout({ children }: { children: ReactNode }) {
 					selectedConversation ? "block" : "hidden",
 				)}
 			>
-				{children}
+				<Outlet />
 			</div>
 		</div>
 	);
 }
+
+export const Route = createFileRoute("/_authenticated/chat")({
+	component: ChatShellLayout,
+});

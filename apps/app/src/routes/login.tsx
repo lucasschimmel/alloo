@@ -1,26 +1,23 @@
-"use client";
-
 import { useAuthActions } from "@convex-dev/auth/react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useConvexAuth } from "convex/react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AuthDivider, AuthShell } from "@/components/layout/auth-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-export default function LoginPage() {
+function LoginPage() {
 	const { signIn } = useAuthActions();
 	const { isAuthenticated } = useConvexAuth();
-	const router = useRouter();
+	const navigate = useNavigate();
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
 	const [error, setError] = useState("");
 	const [loading, setLoading] = useState(false);
 
 	useEffect(() => {
-		if (isAuthenticated) router.replace("/chat"); // chat page handles profile/onboarding redirects
-	}, [isAuthenticated, router]);
+		if (isAuthenticated) navigate({ to: "/chat", replace: true }); // chat page handles profile/onboarding redirects
+	}, [isAuthenticated, navigate]);
 
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
@@ -102,7 +99,7 @@ export default function LoginPage() {
 			<p className="text-center text-sm text-muted-foreground">
 				Pas encore de compte ?{" "}
 				<Link
-					href="/signup"
+					to="/signup"
 					className="font-semibold text-primary hover:underline"
 				>
 					S&apos;inscrire
@@ -111,3 +108,5 @@ export default function LoginPage() {
 		</AuthShell>
 	);
 }
+
+export const Route = createFileRoute("/login")({ component: LoginPage });

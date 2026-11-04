@@ -1,6 +1,6 @@
 # Alloo — direction artistique
 
-> Source de vérité visuelle. Les tokens vivent dans `src/app/globals.css`, cette page
+> Source de vérité visuelle. Les tokens vivent dans `src/styles.css`, cette page
 > explique **pourquoi** ils sont ce qu'ils sont et **quand** les utiliser.
 
 ## Le pitch en une phrase

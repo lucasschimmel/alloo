@@ -9,6 +9,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { useCurrentUser } from "./use-current-user";
 
 const RING_TIMEOUT_MS = 30_000;
+const CALL_HEARTBEAT_MS = 30_000;
 
 /**
  * How long a `disconnected` peer connection is given to recover.
@@ -68,6 +69,7 @@ export function useCall() {
 	const declineMutation = useMutation(api.calls.decline);
 	const hangupMutation = useMutation(api.calls.hangup);
 	const timeoutMutation = useMutation(api.calls.timeout);
+	const heartbeatMutation = useMutation(api.calls.heartbeat);
 	const updateMediaMutation = useMutation(api.calls.updateParticipantMedia);
 	const sendSignalMutation = useMutation(api.calls.sendSignal);
 	const consumeSignalsMutation = useMutation(api.calls.consumeSignals);
@@ -111,6 +113,7 @@ export function useCall() {
 	const processedSignalIds = useRef<Set<string>>(new Set());
 
 	const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+	const startingRef = useRef(false);
 
 	const clearReconnectTimer = useCallback(() => {
 		if (reconnectTimerRef.current) {
@@ -186,13 +189,25 @@ export function useCall() {
 					if (!cId || !to) return;
 					sendSignalRef
 						.current({ callId: cId, toUserId: to, type, payload })
-						.catch((err: unknown) =>
-							console.error("[call] sendSignal failed:", err),
-						);
+						.catch((err: unknown) => {
+							console.error("[call] sendSignal failed:", err);
+							failCall("Signalisation de l'appel interrompue");
+						});
 				},
 				onRemoteStream: (stream) => {
 					useCallStore.getState().setRemoteStream(stream);
-					useCallStore.getState().setConnected();
+				},
+				onScreenShareEnded: () => {
+					const state = useCallStore.getState();
+					state.setScreenSharing(false);
+					if (state.callId) {
+						updateMediaMutation({
+							callId: state.callId as Id<"calls">,
+							isScreenSharing: false,
+						}).catch((err: unknown) =>
+							console.error("[call] screen-share state sync failed:", err),
+						);
+					}
 				},
 				onConnectionStateChange: (connectionState) => {
 					const store = useCallStore.getState();
@@ -203,7 +218,7 @@ export function useCall() {
 					switch (connectionState) {
 						case "connected":
 							clearReconnectTimer();
-							store.setReconnecting(false);
+							store.setConnected();
 							break;
 
 						case "disconnected":
@@ -238,7 +253,7 @@ export function useCall() {
 			managerRef.current = manager;
 			return manager;
 		},
-		[resolveIceServers, clearReconnectTimer, failCall],
+		[resolveIceServers, clearReconnectTimer, failCall, updateMediaMutation],
 	);
 
 	// --- resolve the single peer ----------------------------------------------
@@ -256,7 +271,7 @@ export function useCall() {
 	// --- incoming call detection ----------------------------------------------
 	useEffect(() => {
 		if (!incomingCall) return;
-		if (useCallStore.getState().phase !== "idle") return;
+		if (startingRef.current || phase !== "idle") return;
 		useCallStore
 			.getState()
 			.receiveCall(
@@ -264,7 +279,7 @@ export function useCall() {
 				incomingCall.call.conversationId as string,
 				incomingCall.call.type,
 			);
-	}, [incomingCall]);
+	}, [incomingCall, phase]);
 
 	// --- signal pump -----------------------------------------------------------
 	useEffect(() => {
@@ -288,6 +303,8 @@ export function useCall() {
 					}
 				} catch (err) {
 					console.error("[call] signal processing failed:", signal.type, err);
+					failCall("Échec de la négociation de l'appel");
+					return;
 				}
 			}
 			try {
@@ -296,9 +313,10 @@ export function useCall() {
 				});
 			} catch (err) {
 				console.error("[call] consumeSignals failed:", err);
+				failCall("Signalisation de l'appel interrompue");
 			}
 		})();
-	}, [pendingSignals, consumeSignalsMutation]);
+	}, [pendingSignals, consumeSignalsMutation, failCall]);
 
 	// --- start negotiation once answered + peer resolved -----------------------
 	useEffect(() => {
@@ -328,6 +346,19 @@ export function useCall() {
 		}, RING_TIMEOUT_MS);
 		return () => clearTimeout(t);
 	}, [phase, direction, timeoutMutation, teardown]);
+
+	useEffect(() => {
+		if (!typedCallId || (phase !== "connecting" && phase !== "connected"))
+			return;
+		const beat = () => {
+			void heartbeatMutation({ callId: typedCallId }).catch((err: unknown) =>
+				console.error("[call] heartbeat failed:", err),
+			);
+		};
+		beat();
+		const timer = setInterval(beat, CALL_HEARTBEAT_MS);
+		return () => clearInterval(timer);
+	}, [heartbeatMutation, phase, typedCallId]);
 
 	// --- remote termination detection ------------------------------------------
 	useEffect(() => {
@@ -368,6 +399,10 @@ export function useCall() {
 	// --- actions ---------------------------------------------------------------
 	const startCall = useCallback(
 		async (targetConversationId: string, type: "audio" | "video") => {
+			if (startingRef.current || useCallStore.getState().phase !== "idle")
+				return;
+			startingRef.current = true;
+			useCallStore.getState().prepareCall(targetConversationId, type);
 			try {
 				const manager = await getOrCreateManager(false); // caller = impolite
 				const stream = await manager.acquireMedia(type === "video");
@@ -382,6 +417,8 @@ export function useCall() {
 			} catch (err) {
 				teardown();
 				useCallStore.getState().endCall(mediaErrorMessage(err));
+			} finally {
+				startingRef.current = false;
 			}
 		},
 		[getOrCreateManager, initiateMutation, teardown],

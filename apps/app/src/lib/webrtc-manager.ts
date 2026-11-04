@@ -28,6 +28,8 @@ interface WebRTCManagerConfig {
 	onRemoteStream: (stream: MediaStream) => void;
 	/** Underlying RTCPeerConnection state changed. */
 	onConnectionStateChange?: (state: RTCPeerConnectionState) => void;
+	/** The user stopped screen sharing through the browser's own controls. */
+	onScreenShareEnded?: () => void;
 }
 
 /**
@@ -98,7 +100,11 @@ export class WebRTCManager {
 		pc.ontrack = ({ track }) => {
 			if (this.destroyed) return;
 			this.remoteStream.addTrack(track);
-			this.config.onRemoteStream(this.remoteStream);
+			// Publish a new stream identity so a later video track mounts the video
+			// element even when audio arrived first.
+			this.config.onRemoteStream(
+				new MediaStream(this.remoteStream.getTracks()),
+			);
 		};
 
 		pc.onconnectionstatechange = () => {
@@ -229,7 +235,11 @@ export class WebRTCManager {
 		const screenTrack = screenStream.getVideoTracks()[0];
 		if (!screenTrack) throw new Error("No screen track");
 
-		screenTrack.onended = () => void this.stopScreenShare();
+		screenTrack.onended = () => {
+			void this.stopScreenShare().finally(() => {
+				if (!this.destroyed) this.config.onScreenShareEnded?.();
+			});
+		};
 
 		const videoSender = this.pc
 			.getSenders()

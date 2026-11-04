@@ -1,12 +1,10 @@
-"use client";
-
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "convex/react";
 import { AlertCircle } from "lucide-react";
-import { useParams, useRouter } from "next/navigation";
 import { ChatView } from "@/components/chat/chat-view";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { api } from "../../../../../convex/_generated/api";
+import { api } from "../../convex/_generated/api";
 
 /**
  * A single conversation, addressed by URL so it can be deep-linked and shared.
@@ -15,9 +13,9 @@ import { api } from "../../../../../convex/_generated/api";
  * so a malformed or foreign id resolves to `null` — a "not found" screen rather
  * than a thrown argument-validation error.
  */
-export default function ConversationPage() {
-	const params = useParams<{ conversationId: string }>();
-	const router = useRouter();
+function ConversationPage() {
+	const params = Route.useParams();
+	const navigate = useNavigate();
 	const conversationId = params?.conversationId ?? "";
 	const conversation = useQuery(api.conversations.get, { conversationId });
 
@@ -46,7 +44,7 @@ export default function ConversationPage() {
 				<Button
 					variant="outline"
 					size="xl"
-					onClick={() => router.replace("/chat")}
+					onClick={() => navigate({ to: "/chat", replace: true })}
 				>
 					Retour aux conversations
 				</Button>
@@ -56,3 +54,8 @@ export default function ConversationPage() {
 
 	return <ChatView conversation={conversation} />;
 }
+
+export const Route = createFileRoute("/_authenticated/chat/$conversationId")({
+	component: ConversationPage,
+	remountDeps: ({ params }) => params.conversationId,
+});

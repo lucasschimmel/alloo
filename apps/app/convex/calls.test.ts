@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import {
@@ -128,6 +128,14 @@ describe("calls.initiate", () => {
 });
 
 describe("calls.accept", () => {
+	it("does not let the caller accept their own call", async () => {
+		const t = setupTest();
+		const { lucas, callId } = await ringingCall(t);
+
+		await expect(
+			asUser(t, lucas).mutation(api.calls.accept, { callId }),
+		).rejects.toThrow(/ringing recipient/);
+	});
 	it("makes the call active", async () => {
 		const t = setupTest();
 		const { camille, callId } = await ringingCall(t);
@@ -160,6 +168,24 @@ describe("calls.accept", () => {
 });
 
 describe("calls.decline", () => {
+	it("does not let the caller decline their own call", async () => {
+		const t = setupTest();
+		const { lucas, callId } = await ringingCall(t);
+
+		await expect(
+			asUser(t, lucas).mutation(api.calls.decline, { callId }),
+		).rejects.toThrow(/ringing recipient/);
+	});
+
+	it("keeps an answered call active when decline arrives late", async () => {
+		const t = setupTest();
+		const { camille, callId } = await ringingCall(t);
+		await asUser(t, camille).mutation(api.calls.accept, { callId });
+
+		await asUser(t, camille).mutation(api.calls.decline, { callId });
+
+		expect(await callStatus(t, callId)).toBe("active");
+	});
 	it("ends the call as declined", async () => {
 		const t = setupTest();
 		const { camille, callId } = await ringingCall(t);
@@ -237,6 +263,19 @@ describe("calls.hangup", () => {
 });
 
 describe("calls.timeout", () => {
+	it("expires an unanswered call even when its caller stops responding", async () => {
+		vi.useFakeTimers();
+		try {
+			const t = setupTest();
+			const { callId } = await ringingCall(t);
+
+			await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+			expect(await callStatus(t, callId)).toBe("missed");
+		} finally {
+			vi.useRealTimers();
+		}
+	});
 	it("lets the caller mark an unanswered call as missed", async () => {
 		const t = setupTest();
 		const { lucas, callId } = await ringingCall(t);
@@ -263,6 +302,23 @@ describe("calls.timeout", () => {
 		await asUser(t, lucas).mutation(api.calls.timeout, { callId });
 
 		expect(await callStatus(t, callId)).toBe("active");
+	});
+});
+
+describe("calls.heartbeat", () => {
+	it("ends an active call when a participant disappears", async () => {
+		vi.useFakeTimers();
+		try {
+			const t = setupTest();
+			const { camille, callId } = await ringingCall(t);
+			await asUser(t, camille).mutation(api.calls.accept, { callId });
+
+			await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+			expect(await callStatus(t, callId)).toBe("ended");
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });
 

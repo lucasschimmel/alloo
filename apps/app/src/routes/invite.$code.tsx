@@ -1,20 +1,17 @@
-"use client";
-
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useConvexAuth, useMutation } from "convex/react";
 import { Users } from "lucide-react";
-import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AuthShell } from "@/components/layout/auth-shell";
 import { Button } from "@/components/ui/button";
 import { FullPageSpinner } from "@/components/ui/spinner";
-import { api } from "../../../../convex/_generated/api";
+import { api } from "../../convex/_generated/api";
 
-export default function InvitePage() {
-	const { code } = useParams<{ code: string }>();
+function InvitePage() {
+	const { code } = Route.useParams();
 	const { isAuthenticated, isLoading } = useConvexAuth();
 	const joinGroup = useMutation(api.conversations.joinByInviteCode);
-	const router = useRouter();
+	const navigate = useNavigate();
 	const [error, setError] = useState("");
 	const [joining, setJoining] = useState(false);
 
@@ -34,7 +31,11 @@ export default function InvitePage() {
 			try {
 				const conversationId = await joinGroup({ inviteCode: code });
 				// Land directly in the group rather than on the conversation list.
-				router.replace(`/chat/${conversationId}`);
+				navigate({
+					to: "/chat/$conversationId",
+					params: { conversationId },
+					replace: true,
+				});
 			} catch (err) {
 				setError(
 					err instanceof Error && err.message.includes("expired")
@@ -47,7 +48,7 @@ export default function InvitePage() {
 		};
 
 		void autoJoin();
-	}, [isAuthenticated, isLoading, code, joinGroup, router]);
+	}, [isAuthenticated, isLoading, code, joinGroup, navigate]);
 
 	if (error) {
 		return (
@@ -55,7 +56,7 @@ export default function InvitePage() {
 				<p role="alert" className="text-center text-sm text-destructive">
 					{error}
 				</p>
-				<Link href="/chat" className="block">
+				<Link to="/chat" className="block">
 					<Button size="xl" className="w-full">
 						Retour au chat
 					</Button>
@@ -82,12 +83,12 @@ export default function InvitePage() {
 					</span>
 				</div>
 				<div className="space-y-2">
-					<Link href="/signup" className="block">
+					<Link to="/signup" className="block">
 						<Button size="xl" className="w-full">
 							Créer mon compte
 						</Button>
 					</Link>
-					<Link href="/login" className="block">
+					<Link to="/login" className="block">
 						<Button variant="outline" size="xl" className="w-full">
 							J&apos;ai déjà un compte
 						</Button>
@@ -99,3 +100,7 @@ export default function InvitePage() {
 
 	return null;
 }
+
+export const Route = createFileRoute("/invite/$code")({
+	component: InvitePage,
+});
