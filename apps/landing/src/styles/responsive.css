@@ -1,0 +1,211 @@
+@media (min-width: 1500px) {
+  .hero-copy {
+    padding-top: 55px;
+  }
+}
+@media (max-width: 1100px) {
+  .hero-margin-note {
+    right: 35px;
+    font-size: 15px;
+    bottom: 10px;
+  }
+  .scene-note {
+    width: 155px;
+    left: 35px;
+    top: 135px;
+    padding: 18px;
+  }
+  .scene-note strong {
+    font-size: 24px;
+  }
+  .floating-call {
+    right: 32px;
+    width: 145px;
+    top: 150px;
+  }
+  .floating-call-photo {
+    height: 145px;
+  }
+  .messenger-demo {
+    width: 720px;
+  }
+  .demo-layout {
+    grid-template-columns: 215px 1fr;
+  }
+  .scene-caption {
+    font-size: 6px;
+  }
+  .anywhere-section {
+    gap: 45px;
+  }
+  .mini-desktop {
+    left: 20px;
+    width: 290px;
+  }
+  .mini-phone {
+    right: 20px;
+  }
+  .groups-doodle {
+    left: -5px;
+    font-size: 14px;
+  }
+  .principles-grid {
+    gap: 35px;
+  }
+  .faq-section {
+    gap: 50px;
+  }
+  .art-reply {
+    font-size: 11px;
+  }
+}
+@media (max-width: 850px) {
+  .section-shell {
+    padding-inline: 25px;
+  }
+  .desktop-nav {
+    gap: 19px;
+    font-size: 12px;
+  }
+  .header-cta {
+    gap: 12px;
+    padding: 11px 13px;
+  }
+  .hero-margin-note {
+    display: none;
+  }
+  .conversation-stage {
+    height: 450px;
+  }
+  .conversation-stage::before {
+    inset-inline: 25px;
+  }
+  .messenger-demo {
+    width: 650px;
+  }
+  .demo-layout {
+    grid-template-columns: 195px 1fr;
+  }
+  .scene-note {
+    left: 20px;
+    top: 150px;
+    width: 125px;
+    padding: 15px;
+  }
+  .scene-note strong {
+    font-size: 21px;
+  }
+  .scene-note > span:first-child {
+    font-size: 8px;
+  }
+  .note-asterisk {
+    font-size: 28px;
+  }
+  .floating-call {
+    width: 120px;
+    right: 20px;
+    top: 178px;
+  }
+  .floating-call-photo {
+    height: 125px;
+  }
+  .floating-message {
+    bottom: 7px;
+    padding-block: 10px;
+  }
+  .scene-caption {
+    display: none;
+  }
+  .manifesto {
+    gap: 30px;
+    grid-template-columns: 1fr 2fr;
+    padding-block: 85px;
+  }
+  .manifesto-side .section-label {
+    font-size: 8px;
+    gap: 7px;
+  }
+  .section-heading {
+    display: block;
+  }
+  .section-heading > p {
+    margin-top: 22px;
+  }
+  .feature-card {
+    padding: 27px;
+    min-height: 420px;
+  }
+  .feature-card h3 {
+    font-size: 31px;
+  }
+  .message-art {
+    padding-left: 0;
+  }
+  .art-message > span {
+    font-size: 11px;
+  }
+  .art-reply {
+    font-size: 11px;
+    padding: 13px;
+  }
+  .art-reply > svg {
+    margin-left: 6px;
+  }
+  .call-art {
+    right: 20px;
+    bottom: 29px;
+  }
+  .groups-feature {
+    padding: 32px;
+    gap: 35px;
+  }
+  .groups-feature h3 {
+    font-size: 30px;
+  }
+  .groups-doodle {
+    display: none;
+  }
+  .anywhere-section {
+    gap: 30px;
+  }
+  .anywhere-art {
+    height: 400px;
+  }
+  .mini-desktop {
+    width: 255px;
+    left: 15px;
+    top: 73px;
+  }
+  .mini-phone {
+    right: 12px;
+    top: 105px;
+  }
+  .browser-sticker {
+    right: 16px;
+  }
+  .mini-desktop-bubble {
+    max-width: 130px;
+  }
+  .anywhere-copy h2 {
+    font-size: 35px;
+  }
+  .anywhere-copy > p:not(.section-label) {
+    font-size: 13px;
+  }
+  .principles-heading {
+    display: block;
+  }
+  .principles-heading .section-label {
+    margin-bottom: 20px;
+  }
+  .principles-grid {
+    gap: 25px;
+  }
+  .faq-section h2 {
+    font-size: 37px;
+  }
+  .closing-star {
+    left: 7%;
+    font-size: 95px;
+  }
+}

@@ -9,14 +9,12 @@ test("T-AC-80 T-PUBLIC landing, mobile layout and invitation continuation", asyn
   expect(privatePage.headers()["x-content-type-options"]).toBe("nosniff");
   expect(privatePage.headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
   await page.goto(process.env.E2E_LANDING_URL ?? "http://127.0.0.1:3001");
-  await expect(page.getByRole("heading", { name: "Juste discuter. Rien d’autre." })).toBeVisible();
-  const appOrigin = new URL(process.env.E2E_BASE_URL ?? "http://127.0.0.1:3000").origin;
-  await expect(page.getByRole("link", { name: "Ouvrir Alloo" })).toHaveAttribute(
-    "href",
-    `${appOrigin}/app`,
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Moins de scroll.Plus de « alloo ».",
   );
+  const appOrigin = new URL(process.env.E2E_BASE_URL ?? "http://127.0.0.1:3000").origin;
   const markup = await page.request.get(process.env.E2E_LANDING_URL ?? "http://127.0.0.1:3001");
-  expect(await markup.text()).toContain("Juste discuter.");
+  expect(await markup.text()).toContain("Moins de scroll.");
   await page.getByRole("link", { name: "Confidentialité", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Vos échanges restent vos échanges." }),

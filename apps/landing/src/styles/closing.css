@@ -1,0 +1,126 @@
+.closing-section {
+  position: relative;
+  background: var(--lp-blue);
+  color: var(--lp-white);
+  text-align: center;
+  padding: 74px 24px 63px;
+  overflow: hidden;
+}
+.closing-section .section-label {
+  display: block;
+  position: relative;
+  z-index: 1;
+  color: #ffffffe0;
+  margin-bottom: 25px;
+}
+.closing-section h2 {
+  position: relative;
+  z-index: 1;
+  font-size: clamp(64px, 8vw, 110px);
+  line-height: 0.98;
+  letter-spacing: -0.065em;
+  margin-bottom: 32px;
+}
+.closing-section h2 span {
+  color: var(--lp-lime);
+}
+.cta-light {
+  position: relative;
+  z-index: 1;
+  color: var(--lp-ink);
+  background: var(--lp-lime);
+  box-shadow: 0 4px 0 #0e319f;
+}
+.cta-light .cta-arrow {
+  background: #20251f10;
+}
+.cta-light:hover {
+  background: #ecffb2;
+  box-shadow: 0 6px 0 #0e319f;
+}
+.landing-page .cta-light:focus-visible {
+  outline-color: var(--lp-white);
+}
+.closing-note {
+  position: relative;
+  z-index: 1;
+  font-size: 11px;
+  color: #ffffffe0;
+  margin: 19px 0 0;
+}
+.closing-star {
+  position: absolute;
+  left: 12%;
+  top: 65px;
+  font-size: 130px;
+  line-height: 1;
+  color: var(--lp-lime);
+  transform: rotate(16deg);
+}
+.closing-orbit {
+  position: absolute;
+  height: 580px;
+  width: 580px;
+  border: 1px solid #ffffff2b;
+  border-radius: 50%;
+  top: -18px;
+  right: -155px;
+}
+.closing-orbit::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid #ffffff2b;
+  inset: 25px;
+}
+.landing-footer {
+  padding-top: 48px;
+  padding-bottom: 23px;
+}
+.footer-top {
+  display: flex;
+  align-items: center;
+  gap: 65px;
+  padding-bottom: 44px;
+}
+.footer-brand {
+  font-size: 64px;
+  letter-spacing: -5px;
+}
+.footer-brand > span {
+  font-size: 29px;
+  margin-top: 7px;
+}
+.footer-top > p {
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0;
+  color: var(--lp-muted);
+}
+.back-top {
+  margin-left: auto;
+  border: 1px solid var(--lp-line);
+  width: 45px;
+  height: 45px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  transform: rotate(180deg);
+  transition: border-color 180ms;
+}
+.back-top:hover {
+  border-color: var(--lp-ink);
+}
+.footer-bottom {
+  border-top: 1px solid var(--lp-line);
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding-top: 22px;
+  font-size: 10px;
+  color: var(--lp-muted);
+}
+.footer-bottom nav {
+  display: flex;
+  gap: 25px;
+}

@@ -1,0 +1,306 @@
+@media (max-width: 600px) {
+  html {
+    scroll-padding-top: 20px;
+  }
+  .section-shell {
+    padding-inline: 22px;
+  }
+  .landing-header {
+    height: 79px;
+    gap: 15px;
+  }
+  .alloo-brand {
+    font-size: 38px;
+  }
+  .alloo-brand > span {
+    font-size: 20px;
+  }
+  .desktop-nav {
+    display: none;
+  }
+  .header-cta {
+    margin-left: auto;
+    font-size: 11px;
+    padding: 9px 11px;
+    border-radius: 6px;
+    gap: 10px;
+  }
+  .menu-toggle {
+    display: grid;
+    place-items: center;
+    border: 0;
+    background: transparent;
+    padding: 8px 0 8px 5px;
+    border-radius: 3px;
+  }
+  .mobile-navigation {
+    display: flex;
+    flex-direction: column;
+    position: absolute;
+    left: 15px;
+    right: 15px;
+    top: 72px;
+    background: var(--lp-paper);
+    border: 1px solid var(--lp-line);
+    padding: 10px 20px;
+    border-radius: 12px;
+    box-shadow: 0 15px 30px #20251f12;
+  }
+  .mobile-navigation a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 0;
+    font-size: 14px;
+  }
+  .mobile-navigation a + a {
+    border-top: 1px solid var(--lp-line);
+  }
+  .hero-copy {
+    padding: 33px 18px 0;
+  }
+  .hero-eyebrow {
+    font-size: 8px;
+    letter-spacing: 1.1px;
+    margin-bottom: 24px;
+  }
+  .landing-hero h1 {
+    font-size: clamp(45px, 12.1vw, 72px);
+    line-height: 1.04;
+    letter-spacing: -0.07em;
+    margin-bottom: 29px;
+  }
+  .hero-alloo svg {
+    bottom: -8px;
+    height: 12px;
+    stroke-width: 2.1;
+  }
+  .hero-description {
+    font-size: 13px;
+    line-height: 1.7;
+    max-width: 320px;
+    margin: 0 auto 24px;
+  }
+  .desktop-break {
+    display: none;
+  }
+  .alloo-cta {
+    font-size: 13px;
+    min-height: 51px;
+    gap: 25px;
+    padding-left: 20px;
+  }
+  .hero-reassurance {
+    font-size: 10px;
+    margin-top: 14px;
+  }
+  .conversation-stage {
+    height: 407px;
+    margin-top: 39px;
+  }
+  .conversation-stage::before {
+    inset: 35px 13px 0;
+    border-radius: 17px;
+  }
+  .conversation-stage::after {
+    font-size: 160px;
+    letter-spacing: -14px;
+    left: 25px;
+    bottom: -2px;
+  }
+  .messenger-demo {
+    width: calc(100% - 60px);
+    max-width: 420px;
+    left: 50%;
+    margin-left: 0;
+    top: 0;
+    border-radius: 10px;
+  }
+  .demo-layout {
+    grid-template-columns: 1fr;
+    min-height: 323px;
+  }
+  .demo-chrome {
+    height: 26px;
+    padding-inline: 10px;
+  }
+  .demo-chrome p {
+    font-size: 7px;
+  }
+  .demo-chrome > span {
+    width: 4px;
+    height: 4px;
+  }
+  .demo-sidebar {
+    display: none;
+  }
+  .demo-contact {
+    height: 56px;
+    padding: 10px 14px;
+    gap: 8px;
+  }
+  .demo-contact strong {
+    font-size: 10px;
+  }
+  .demo-contact small {
+    font-size: 7px;
+  }
+  .demo-contact > svg {
+    width: 16px;
+  }
+  .demo-contact > svg:last-child {
+    display: none;
+  }
+  .conversation-icon {
+    width: 29px;
+    height: 29px;
+    font-size: 19px;
+  }
+  .demo-messages {
+    height: 228px;
+    padding: 13px 13px 7px;
+  }
+  .demo-today {
+    font-size: 6px;
+    margin-bottom: 14px;
+  }
+  .demo-message {
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .demo-message .portrait {
+    width: 24px;
+    height: 24px;
+  }
+  .message-author {
+    font-size: 7px;
+  }
+  .message-body {
+    font-size: 9px;
+    padding: 8px 10px 6px;
+    min-width: 130px;
+  }
+  .message-body small {
+    font-size: 6px;
+  }
+  .demo-typing > .portrait {
+    width: 20px;
+    height: 20px;
+  }
+  .demo-typing > span {
+    line-height: 18px;
+    font-size: 14px;
+  }
+  .demo-typing > small {
+    font-size: 6px;
+  }
+  .demo-composer {
+    margin: 0 12px 10px;
+    gap: 7px;
+    padding: 6px 8px;
+  }
+  .demo-composer > span:not(.demo-send) {
+    font-size: 8px;
+  }
+  .demo-composer > svg {
+    width: 14px;
+  }
+  .demo-send {
+    height: 22px;
+    width: 22px;
+  }
+  .scene-note {
+    display: none;
+  }
+  .floating-call {
+    width: 88px;
+    right: 13px;
+    top: 218px;
+    padding: 4px;
+    border-radius: 10px;
+  }
+  .floating-call-photo {
+    height: 86px;
+    border-radius: 6px;
+  }
+  .call-live {
+    font-size: 4px;
+    padding: 3px;
+    top: 5px;
+    left: 4px;
+    letter-spacing: 0.3px;
+    gap: 3px;
+  }
+  .call-live > span {
+    width: 3px;
+    height: 3px;
+  }
+  .call-name {
+    font-size: 7px;
+    padding: 10px 5px 5px;
+  }
+  .call-name > span {
+    font-size: 5px;
+  }
+  .call-controls {
+    gap: 4px;
+    padding: 4px 0 1px;
+  }
+  .call-controls > span {
+    width: 18px;
+    height: 18px;
+  }
+  .call-controls svg {
+    width: 10px;
+  }
+  .floating-message {
+    width: 246px;
+    padding: 10px 12px;
+    bottom: 8px;
+    left: 25px;
+    transform: rotate(-3deg);
+    gap: 9px;
+  }
+  .floating-message > span:nth-child(2) {
+    font-size: 9px;
+  }
+  .floating-message small {
+    font-size: 7px;
+  }
+  .floating-message-icon {
+    width: 29px;
+    height: 29px;
+  }
+  .floating-message-icon svg {
+    width: 16px;
+  }
+  .floating-message > svg {
+    width: 14px;
+  }
+  .spark-one {
+    top: 8px;
+    right: 12px;
+    font-size: 32px;
+  }
+  .spark-two {
+    bottom: 20px;
+    left: auto;
+    right: 30px;
+    font-size: 22px;
+  }
+  .hero-bottom {
+    font-size: 8px;
+    padding-top: 12px;
+    gap: 15px;
+  }
+  .hero-bottom a {
+    gap: 4px;
+  }
+  .motion-control {
+    font-size: 8px;
+    gap: 4px;
+  }
+  .motion-control svg {
+    width: 10px;
+  }
+}
